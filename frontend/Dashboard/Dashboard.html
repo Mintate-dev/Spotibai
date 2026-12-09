@@ -923,10 +923,10 @@
         <form id="umUserForm" onsubmit="saveUmUser(event)">
           <input type="hidden" id="umEditEmail" value="" />
           <div class="form-row">
-            <div class="form-group"><label>First Name</label><input type="text" id="umFirst" required /></div>
-            <div class="form-group"><label>Last Name</label><input type="text" id="umLast" required /></div>
+            <div class="form-group"><label for="umFirst">First Name</label><input type="text" id="umFirst" maxlength="80" required /></div>
+            <div class="form-group"><label for="umLast">Last Name</label><input type="text" id="umLast" maxlength="80" /></div>
           </div>
-          <div class="form-group"><label>Email</label><input type="email" id="umEmail" required /></div>
+          <div class="form-group"><label for="umEmail">Email</label><input type="email" id="umEmail" maxlength="254" required /></div>
           <div class="form-row">
             <div class="form-group"><label>Role</label>
               <select id="umRole" required style="width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:0.95rem;font-family:inherit;"></select>
@@ -1036,6 +1036,8 @@
       return p;
     }
     let memoryUsers = [];
+    let userProfilesLoaded = false;
+    let userProfilesLoadError = null;
 
     function getUsers() {
       return memoryUsers;
@@ -1201,16 +1203,22 @@
         role: row.role,
         status: row.account_status,
         perms: row.permissions || {},
-        avatarPath: row.avatar_path || null
+        avatarPath: row.avatar_path || null,
+        createdAt: row.created_at || null
       };
     }
 
     async function refreshUserProfiles(client) {
       const { data, error } = await client.from('profiles')
-        .select('id,email,first_name,last_name,phone,role,account_status,permissions,avatar_path')
+        .select('id,email,first_name,last_name,phone,role,account_status,permissions,avatar_path,created_at')
         .order('created_at', { ascending: true });
-      if (error) throw error;
+      if (error) {
+        userProfilesLoadError = error;
+        throw error;
+      }
       memoryUsers = data.map(profileFromDatabase);
+      userProfilesLoaded = true;
+      userProfilesLoadError = null;
     }
 
     function recordFromDatabase(definition, row) {
@@ -2605,7 +2613,7 @@
       else if (page === 'hr') renderHR();
       else if (page === 'sales') renderSales();
       else if (page === 'reports') renderReports();
-      else if (page === 'users') renderUserManagement();
+      else if (page === 'users') loadUserManagement();
       else renderModulePlaceholder(page);
     }
 
@@ -5271,9 +5279,43 @@
       input.setSelectionRange(userSearch.length, userSearch.length);
     }
 
+    async function loadUserManagement() {
+      if (!currentUser || !['superadmin', 'admin'].includes(currentUser.role)) {
+        renderUserManagement();
+        return;
+      }
+
+      const area = document.getElementById('contentArea');
+      area.innerHTML = '<div class="panel" role="status">Loading users...</div>';
+      try {
+        const client = await window.spotibaiSupabaseReady;
+        await refreshUserProfiles(client);
+        if (activePage === 'users') renderUserManagement();
+      } catch (error) {
+        console.error('Unable to load managed users.', error);
+        userProfilesLoadError = error;
+        if (activePage === 'users') {
+          renderUserManagement();
+          showBackendStatus('Unable to load users. Please try again.', 'error');
+        }
+      }
+    }
+
     function renderUserManagement() {
-      if (currentUser.role !== 'superadmin' && currentUser.role !== 'admin') {
+      if (!currentUser || !['superadmin', 'admin'].includes(currentUser.role)) {
         document.getElementById('contentArea').innerHTML = '<div class="empty-state">Access denied.</div>';
+        return;
+      }
+      if (userProfilesLoadError) {
+        document.getElementById('contentArea').innerHTML = `
+          <div class="panel">
+            <p role="alert">Unable to load users. Please try again.</p>
+            <button type="button" class="btn btn-primary btn-sm" onclick="loadUserManagement()">Retry</button>
+          </div>`;
+        return;
+      }
+      if (!userProfilesLoaded) {
+        document.getElementById('contentArea').innerHTML = '<div class="panel" role="status">Loading users...</div>';
         return;
       }
       const isSuper = currentUser.role === 'superadmin';
@@ -5294,7 +5336,7 @@
       };
 
       let rows = list.length === 0
-        ? '<tr><td colspan="6"><div class="empty-state">No users.</div></td></tr>'
+        ? '<tr><td colspan="6"><div class="empty-state">No users found.</div></td></tr>'
         : list.map(u => {
             const isSelf = u.id === currentUser.id;
             const isDisapproved = u.status === 'disapproved';
@@ -5307,28 +5349,33 @@
               actions = '<span title="Admins cannot modify another Admin account.">Protected account</span>';
             }
             if (u.status === 'pending' && canManageAccount) {
-              actions += `<button class="btn-restore" onclick="umApprove('${u.id}')">Approve</button>`;
-              actions += `<button class="btn-del" onclick="umDisapprove('${u.id}')">Disapprove</button>`;
+              actions += `<button type="button" class="btn-restore" onclick="umApprove(${dashboardActionArgument(u.id)})">Approve</button>`;
+              actions += `<button type="button" class="btn-del" onclick="umDisapprove(${dashboardActionArgument(u.id)})">Disapprove</button>`;
             }
             if (canManageAccount && !isSelf) {
               if (u.status === 'blocked') {
-                actions += `<button class="btn-restore" onclick="umSetStatus('${u.email}','active')">Unblock</button>`;
+                actions += `<button type="button" class="btn-restore" onclick="umSetStatus(${dashboardActionArgument(u.id)},'active')">Unblock</button>`;
               } else if (u.status === 'active') {
-                actions += `<button class="btn-del" onclick="umSetStatus('${u.email}','blocked')">Block</button>`;
+                actions += `<button type="button" class="btn-del" onclick="umSetStatus(${dashboardActionArgument(u.id)},'blocked')">Block</button>`;
               }
             }
             if (!isDisapproved && u.status !== 'pending' && canManageAccount && (u.role === 'user' || (isSuper && u.role === 'admin'))) {
-              actions += `<button class="btn-edit" onclick="openUmRights('${u.email}')">Rights</button>`;
+              actions += `<button type="button" class="btn-edit" onclick="openUmRights(${dashboardActionArgument(u.id)})">Rights</button>`;
             }
             if (u.status !== 'pending' && canEditUser) {
-              actions += `<button class="btn-edit" onclick="openEditUmUser('${u.email}')">Edit</button>`;
+              actions += `<button type="button" class="btn-edit" onclick="openEditUmUser(${dashboardActionArgument(u.id)})">Edit</button>`;
             }
             if (!actions) actions = '—';
+            const createdAt = u.createdAt ? new Date(u.createdAt) : null;
+            const createdDate = createdAt && !Number.isNaN(createdAt.getTime())
+              ? createdAt.toLocaleDateString()
+              : '—';
             return `<tr>
-              <td><strong>${u.firstName} ${u.lastName || ''}</strong></td>
-              <td>${u.email}</td>
-              <td><span class="role-badge role-${u.role}" style="font-size:0.75rem;">${u.role}</span></td>
-              <td>${statusBadge(u.status || 'active')}</td>
+              <td><strong>${escapeDashboardHtml(`${u.firstName} ${u.lastName || ''}`.trim() || u.email)}</strong></td>
+              <td>${escapeDashboardHtml(u.email)}</td>
+              <td><span class="role-badge role-${escapeDashboardHtml(u.role)}" style="font-size:0.75rem;">${escapeDashboardHtml(u.role)}</span></td>
+              <td>${statusBadge(escapeDashboardHtml(u.status || 'active'))}</td>
+              <td>${escapeDashboardHtml(createdDate)}</td>
               <td><div class="action-btns">${actions}</div></td>
             </tr>`;
           }).join('');
@@ -5349,7 +5396,7 @@
         <div class="data-table-wrap">
           <table class="data-table user-management-table">
             <thead>
-              <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr>
+              <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Created</th><th>Actions</th></tr>
             </thead>
             <tbody>${rows}</tbody>
           </table>
@@ -5375,8 +5422,8 @@
       document.getElementById('umUserModal').classList.add('active');
       document.body.style.overflow = 'hidden';
     }
-    function openEditUmUser(email) {
-      const u = findUser(email); if (!u) return;
+    function openEditUmUser(userId) {
+      const u = findUserById(userId); if (!u) return;
       const isSuper = currentUser.role === 'superadmin';
       const isSelf = u.email.toLowerCase() === currentUser.email.toLowerCase();
       const selfEditOnly = isSuper && isSelf;
@@ -5417,6 +5464,15 @@
       document.getElementById('umStatus').disabled = false;
       document.body.style.overflow = '';
     }
+    function validateManagedUserInput(firstName, lastName, email) {
+      if (!firstName || firstName.length > 80 || lastName.length > 80) {
+        return 'Enter a first name and names no longer than 80 characters.';
+      }
+      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return 'Enter a valid email address no longer than 254 characters.';
+      }
+      return '';
+    }
     async function saveUmUser(ev) {
       ev.preventDefault();
       const err = document.getElementById('umUserError'); err.classList.remove('show');
@@ -5424,11 +5480,14 @@
       const editEmail = document.getElementById('umEditEmail').value;
       const firstName = document.getElementById('umFirst').value.trim();
       const lastName = document.getElementById('umLast').value.trim();
-      const email = document.getElementById('umEmail').value.trim();
+      const email = document.getElementById('umEmail').value.trim().toLowerCase();
       const role = document.getElementById('umRole').value;
       const status = document.getElementById('umStatus').value;
-      if (!firstName || !lastName || !email) {
-        err.textContent = 'All fields required.'; err.classList.add('show'); return;
+      const validationMessage = validateManagedUserInput(firstName, lastName, email);
+      if (validationMessage) {
+        err.textContent = validationMessage;
+        err.classList.add('show');
+        return;
       }
       saveButton.disabled = true;
       try {
@@ -5494,14 +5553,14 @@
         showBackendStatus(editEmail ? 'User account updated.' : 'Invitation sent.', 'success');
       } catch (error) {
         console.error('Unable to save managed user.', error);
-        err.textContent = error.message || 'Unable to save this user.';
+        err.textContent = 'Unable to save this user. Check the information and your access, then try again.';
         err.classList.add('show');
       } finally {
         saveButton.disabled = false;
       }
     }
-    async function changeManagedUser(email, changes) {
-      const user = findUser(email);
+    async function changeManagedUser(userId, changes) {
+      const user = findUserById(userId);
       if (!user || !canManageUserAccount(user)) return;
       try {
         await saveManagedUser({ ...user, ...changes });
@@ -5509,7 +5568,7 @@
         showBackendStatus('User account updated.', 'success');
       } catch (error) {
         console.error('Unable to update user account.', error);
-        showBackendStatus(error.message || 'Unable to update this user.', 'error');
+        showBackendStatus('Unable to update this user. Check your access and try again.', 'error');
       }
     }
     async function reviewPendingApplicant(userId, status) {
@@ -5527,7 +5586,7 @@
         showBackendStatus(status === 'active' ? 'Applicant approved.' : 'Applicant disapproved.', 'success');
       } catch (error) {
         console.error('Unable to review applicant.', error);
-        showBackendStatus(error.message || 'Unable to update this applicant.', 'error');
+        showBackendStatus('Unable to update this applicant. Check your access and try again.', 'error');
       }
     }
     function umApprove(userId) {
@@ -5536,18 +5595,20 @@
     function umDisapprove(userId) {
       return reviewPendingApplicant(userId, 'disapproved');
     }
-    function umSetStatus(email, status) {
-      if (email.toLowerCase() === currentUser.email.toLowerCase()) {
-        alert('You cannot block your own account.'); return;
-      }
-      return changeManagedUser(email, { status });
+    function umSetStatus(userId, status) {
+      const user = findUserById(userId);
+      if (!user || !canManageUserAccount(user) || !['active', 'blocked'].includes(status)) return;
+      const action = status === 'blocked' ? 'Block' : 'Unblock';
+      const name = `${user.firstName} ${user.lastName || ''}`.trim() || user.email;
+      if (!window.confirm(`${action} ${name}? This will change the account status to ${status}.`)) return;
+      return changeManagedUser(userId, { status });
     }
 
-    function openUmRights(email) {
-      const u = findUser(email); if (!u || !['user', 'admin'].includes(u.role)) return;
+    function openUmRights(userId) {
+      const u = findUserById(userId); if (!u || !['user', 'admin'].includes(u.role)) return;
       if (u.role === 'admin' && currentUser.role !== 'superadmin') return;
       if (!canManageUserAccount(u)) return;
-      umRightsEmail = email;
+      umRightsEmail = u.email;
       umRightsDraft = { ...(u.perms || emptyPerms()) };
       document.getElementById('umRightsTitle').textContent = 'Rights — ' + u.firstName + ' ' + (u.lastName || '');
       document.getElementById('umRightsSub').textContent = u.email;
@@ -5617,7 +5678,7 @@
         showBackendStatus('User permissions updated.', 'success');
       } catch (error) {
         console.error('Unable to update user permissions.', error);
-        showBackendStatus(error.message || 'Unable to update permissions.', 'error');
+        showBackendStatus('Unable to update permissions. Check your access and try again.', 'error');
       }
     }
 
