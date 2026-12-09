@@ -103,7 +103,13 @@ Deno.serve(async request => {
     return jsonResponse(400, { error: 'Invalid account status.' }, corsHeaders);
   }
 
+  const invitationRedirectTo = new URL(
+    '/Login/Login.html?mode=recovery',
+    request.headers.get('Origin')!
+  ).toString();
+
   const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
+    redirectTo: invitationRedirectTo,
     data: { first_name: firstName, last_name: lastName }
   });
   if (inviteError || !inviteData.user) {
