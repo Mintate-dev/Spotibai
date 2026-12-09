@@ -5,3 +5,6 @@ dist/
 !.env.example
 playwright-report/
 test-results/
+
+# Supabase local development metadata
+backend/supabase/.temp/
