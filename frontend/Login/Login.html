@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+notepad "$p"<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -688,23 +688,30 @@
         }
       }
 
-      async function updateRecoveredPassword() {
-        signupStatus.textContent = 'Updating your password…';
-        var submitButton = signupForm.querySelector('button[type="submit"]');
-        submitButton.disabled = true;
-        try {
-          var client = await window.spotibaiSupabaseReady;
-          var result = await client.auth.updateUser({ password: signupPassword.value });
-          if (result.error) throw result.error;
-          await client.auth.signOut();
-          window.location.replace('Login.html?mode=signin');
-        } catch (error) {
-          console.error('Password recovery failed.', error);
-          signupStatus.textContent = error.message || 'Unable to update your password. Request a new recovery link.';
-          submitButton.disabled = false;
-        }
-      }
+async function updateRecoveredPassword() {
+  signupStatus.textContent = 'Updating your password…';
+  var submitButton = signupForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
 
+  try {
+    var client = await window.spotibaiSupabaseReady;
+    var result = await client.auth.updateUser({
+      password: signupPassword.value
+    });
+
+    if (result.error) throw result.error;
+
+    var signOutResult = await client.auth.signOut({ scope: 'local' });
+    if (signOutResult.error) throw signOutResult.error;
+
+    window.location.replace('Login.html?mode=signin');
+  } catch (error) {
+    console.error('Password recovery failed.', error);
+    signupStatus.textContent =
+      'Unable to complete the password update. Please try again or request a new recovery link.';
+    submitButton.disabled = false;
+  }
+}
       document.querySelectorAll('.social-button').forEach(function (button) {
         button.addEventListener('click', async function () {
           var activeStatus = auth.classList.contains('right-panel-active') ? signinStatus : signupStatus;
@@ -764,11 +771,30 @@
       auth.classList.toggle('right-panel-active', showSignin);
       document.documentElement.dataset.authReady = 'true';
 
-      window.spotibaiSupabaseReady.then(async function (client) {
-        if (recoveryMode) return;
-        var sessionResult = await client.auth.getSession();
-        if (sessionResult.error) throw sessionResult.error;
-        if (confirmationCallback) {
+window.spotibaiSupabaseReady.then(async function (client) {
+  var sessionResult = await client.auth.getSession();
+  if (sessionResult.error) throw sessionResult.error;
+
+  if (recoveryMode) {
+    if (
+      callbackErrorCode ||
+      callbackErrorDescription ||
+      !sessionResult.data.session
+    ) {
+      clearAuthCallbackUrl();
+
+      signupPassword.disabled = true;
+      signupConfirmPassword.disabled = true;
+      signupForm.querySelector('button[type="submit"]').disabled = true;
+
+      signupStatus.textContent =
+        'This recovery link is invalid or expired. Please request a new recovery link.';
+    }
+
+    return;
+  }
+
+  if (confirmationCallback) {
           clearAuthCallbackUrl();
           if (callbackErrorCode || callbackErrorDescription) {
             signinStatus.textContent = confirmationErrorMessage();
