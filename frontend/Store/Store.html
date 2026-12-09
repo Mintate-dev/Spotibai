@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#04110e" />
+  <meta name="description" content="Browse the Spotibai product catalog." />
+  <title>Spotibai Store | Product Catalog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./store.css" />
+</head>
+<body class="store-page">
+  <a class="skip-link" href="#catalog">Skip to catalog</a>
+  <header class="store-header">
+    <div class="store-header-inner">
+      <a class="store-brand" href="../Homepage/index.html" aria-label="Spotibai Store home">
+        <span class="store-brand-mark" aria-hidden="true">S</span>
+        <span>Spotibai <small>STORE</small></span>
+      </a>
+      <nav class="store-nav" aria-label="Main navigation">
+        <a class="store-nav-current" href="#catalog" aria-current="page">Catalog</a>
+        <a href="../Homepage/index.html">Business workspace</a>
+      </nav>
+      <div class="store-header-actions">
+        <button class="store-cart-trigger" id="cartButton" type="button" aria-haspopup="dialog" aria-controls="cartDialog" aria-label="Cart, 0 items">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 1.9-1.4L22 9H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
+          <span>Cart</span><span class="cart-count" id="cartCount">0</span>
+        </button>
+        <button class="store-signin" id="accountButton" type="button" aria-haspopup="dialog" aria-controls="accountDialog">Sign in</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="store-hero" aria-labelledby="storeTitle">
+      <div class="store-hero-copy">
+        <p class="store-eyebrow"><span aria-hidden="true"></span> SPOTIBAI PRODUCT CATALOG</p>
+        <h1 id="storeTitle">Tools for work.<br /><span>Ready to explore.</span></h1>
+        <p class="store-hero-description">Browse products and current catalog pricing from the Spotibai business system.</p>
+        <a class="store-hero-link" href="#catalog">
+          Explore the catalog
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7 7 7 7-7"></path></svg>
+        </a>
+      </div>
+      <div class="store-hero-art" aria-hidden="true">
+        <div class="hero-orbit hero-orbit-one"></div>
+        <div class="hero-orbit hero-orbit-two"></div>
+        <div class="hero-product">
+          <span class="hero-product-label">SPOTIBAI / CATALOG</span>
+          <svg class="hero-product-icon" viewBox="0 0 160 160">
+            <path d="m80 18 55 31v62l-55 31-55-31V49l55-31Z"></path>
+            <path d="m25 49 55 32 55-32M80 81v61M53 34l55 32v30"></path>
+          </svg>
+          <span class="hero-product-caption">PRODUCTS THAT POWER YOUR DAY</span>
+        </div>
+        <span class="hero-art-spark hero-art-spark-one"></span>
+        <span class="hero-art-spark hero-art-spark-two"></span>
+      </div>
+    </section>
+
+    <section class="catalog-section" id="catalog" aria-labelledby="catalogTitle">
+      <div class="catalog-heading">
+        <div>
+          <p class="store-eyebrow">THE CATALOG</p>
+          <h2 id="catalogTitle">Find what you need.</h2>
+          <p class="catalog-intro">Search products by name, code, or unit.</p>
+        </div>
+        <label class="catalog-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+          <span class="visually-hidden">Search products</span>
+          <input id="catalogSearch" type="search" placeholder="Search the catalog" autocomplete="off" disabled />
+          <kbd>/</kbd>
+        </label>
+      </div>
+
+      <div class="catalog-toolbar">
+        <p id="catalogCount">Loading catalog…</p>
+        <label class="catalog-sort-label" for="catalogSort">Sort by</label>
+        <select id="catalogSort" disabled>
+          <option value="name">Name</option>
+          <option value="price-low">Price: low to high</option>
+          <option value="price-high">Price: high to low</option>
+        </select>
+      </div>
+
+      <div class="catalog-status" id="catalogStatus" role="status" aria-live="polite">
+        <span class="loading-indicator" aria-hidden="true"></span>
+        <span>Loading the latest catalog…</span>
+      </div>
+      <div class="product-grid" id="productGrid" aria-busy="true"></div>
+      <p class="catalog-footnote">Prices are shown as stored in the catalog; the database does not specify a currency. This catalog does not support online ordering or checkout.</p>
+    </section>
+  </main>
+
+  <dialog class="store-dialog product-dialog" id="productDialog" aria-labelledby="productDetailTitle">
+    <div class="dialog-heading">
+      <div>
+        <p class="store-eyebrow">PRODUCT DETAILS</p>
+        <h2 id="productDetailTitle"></h2>
+      </div>
+      <button class="dialog-close" type="button" data-close-dialog aria-label="Close product details">×</button>
+    </div>
+    <div class="product-detail-layout">
+      <div class="product-detail-art" id="productDetailArtwork" aria-hidden="true"></div>
+      <div class="product-detail-copy">
+        <p class="detail-product-code" id="productDetailCode"></p>
+        <p class="detail-product-description" id="productDetailDescription"></p>
+        <dl class="product-detail-facts">
+          <div><dt>Unit</dt><dd id="productDetailUnit"></dd></div>
+          <div><dt>Current unit price</dt><dd id="productDetailPrice"></dd></div>
+        </dl>
+        <button class="store-primary-button" id="detailAddToCart" type="button">Add to cart</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="store-dialog store-cart-dialog" id="cartDialog" aria-labelledby="cartDialogTitle">
+    <div class="cart-dialog-layout">
+      <div class="dialog-heading">
+        <div>
+          <p class="store-eyebrow">YOUR SELECTION</p>
+          <h2 id="cartDialogTitle">Shopping cart</h2>
+        </div>
+        <button class="dialog-close" type="button" data-close-dialog aria-label="Close cart">×</button>
+      </div>
+      <p class="cart-feedback" id="cartFeedback" role="status" aria-live="polite"></p>
+      <div class="cart-items" id="cartItems"></div>
+      <div class="cart-summary">
+        <span>Subtotal</span>
+        <strong id="cartSubtotal">0.00</strong>
+      </div>
+      <p class="cart-notice" id="cartNotice">Checkout is not available yet. This cart is saved on this browser and does not place an order.</p>
+      <div class="cart-dialog-actions">
+        <button class="store-text-button" id="clearCartButton" type="button">Clear cart</button>
+        <button class="store-primary-button" id="continueShoppingButton" type="button">Continue shopping</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="store-dialog account-dialog" id="accountDialog" aria-labelledby="accountDialogTitle">
+    <div class="dialog-heading">
+      <div>
+        <p class="store-eyebrow">SPOTIBAI ACCOUNT</p>
+        <h2 id="accountDialogTitle">Sign in to your account</h2>
+      </div>
+      <button class="dialog-close" type="button" data-close-dialog aria-label="Close account">×</button>
+    </div>
+
+    <div class="auth-panel" id="storeLoginPanel">
+      <p class="account-intro">Sign in with the email and password for your existing Spotibai account.</p>
+      <form id="storeLoginForm" novalidate>
+        <div class="store-form-field">
+          <label for="storeLoginEmail">Email</label>
+          <input id="storeLoginEmail" name="email" type="email" autocomplete="email" required />
+        </div>
+        <div class="store-form-field">
+          <label for="storeLoginPassword">Password</label>
+          <input id="storeLoginPassword" name="password" type="password" autocomplete="current-password" required />
+        </div>
+        <label class="store-checkbox"><input id="storeRememberMe" type="checkbox" /> Remember me on this device</label>
+        <button class="store-primary-button" type="submit">Sign in</button>
+        <p class="account-status-message" id="storeLoginStatus" role="status" aria-live="polite"></p>
+      </form>
+      <p class="account-switch">New to Spotibai? <button type="button" data-auth-mode="register">Create an account</button></p>
+    </div>
+
+    <div class="auth-panel" id="storeRegisterPanel" hidden>
+      <p class="account-intro">Create an account with your registered name and email.</p>
+      <form id="storeRegisterForm" novalidate>
+        <div class="store-form-grid">
+          <div class="store-form-field">
+            <label for="storeFirstName">First name</label>
+            <input id="storeFirstName" name="first_name" type="text" autocomplete="given-name" maxlength="80" required />
+          </div>
+          <div class="store-form-field">
+            <label for="storeLastName">Last name</label>
+            <input id="storeLastName" name="last_name" type="text" autocomplete="family-name" maxlength="80" required />
+          </div>
+        </div>
+        <div class="store-form-field">
+          <label for="storeRegisterEmail">Email</label>
+          <input id="storeRegisterEmail" name="email" type="email" autocomplete="email" required />
+        </div>
+        <div class="store-form-field">
+          <label for="storeRegisterPassword">Password</label>
+          <div class="password-input-wrap">
+            <input id="storeRegisterPassword" name="password" type="password" autocomplete="new-password" minlength="8" required />
+            <button class="store-password-toggle" type="button" data-password-toggle aria-controls="storeRegisterPassword" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true" data-password-eye="closed"><path d="M3 3l18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.9"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.4 0 2.6-.3 3.7-.8"></path></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true" data-password-eye="open" hidden><path d="M2.2 12s3.6-7 9.8-7 9.8 7 9.8 7-3.6 7-9.8 7-9.8-7-9.8-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+          </div>
+          <small>Use at least 8 characters, including upper- and lowercase letters and a number or symbol.</small>
+        </div>
+        <div class="store-form-field">
+          <label for="storeConfirmPassword">Confirm password</label>
+          <div class="password-input-wrap">
+            <input id="storeConfirmPassword" name="confirm_password" type="password" autocomplete="new-password" required />
+            <button class="store-password-toggle" type="button" data-password-toggle aria-controls="storeConfirmPassword" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true" data-password-eye="closed"><path d="M3 3l18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.9"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.4 0 2.6-.3 3.7-.8"></path></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true" data-password-eye="open" hidden><path d="M2.2 12s3.6-7 9.8-7 9.8 7 9.8 7-3.6 7-9.8 7-9.8-7-9.8-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+          </div>
+        </div>
+        <button class="store-primary-button" type="submit">Create account</button>
+        <p class="account-status-message" id="storeRegisterStatus" role="status" aria-live="polite"></p>
+      </form>
+      <p class="account-switch">Already registered? <button type="button" data-auth-mode="login">Sign in</button></p>
+    </div>
+
+    <section class="account-profile-panel" id="storeProfilePanel" hidden>
+      <div class="account-identity">
+        <span class="account-avatar" id="accountAvatar" aria-hidden="true">S</span>
+        <div>
+          <h3 id="accountName"></h3>
+          <p id="accountEmail"></p>
+          <p class="account-role" id="accountRole"></p>
+        </div>
+      </div>
+      <form id="storeProfileForm" novalidate>
+        <div class="store-form-grid">
+          <div class="store-form-field">
+            <label for="profileFirstName">First name</label>
+            <input id="profileFirstName" name="first_name" type="text" maxlength="80" required />
+          </div>
+          <div class="store-form-field">
+            <label for="profileLastName">Last name</label>
+            <input id="profileLastName" name="last_name" type="text" maxlength="80" required />
+          </div>
+        </div>
+        <div class="store-form-field">
+          <label for="profilePhone">Phone</label>
+          <input id="profilePhone" name="phone" type="tel" autocomplete="tel" />
+        </div>
+        <button class="store-primary-button" id="saveProfileButton" type="submit">Save profile</button>
+        <p class="account-status-message" id="storeProfileStatus" role="status" aria-live="polite"></p>
+      </form>
+      <div class="account-profile-actions">
+        <a class="store-text-button" id="dashboardLink" href="../Dashboard/Dashboard.html" hidden>Open Dashboard</a>
+        <button class="store-text-button" id="storeLogoutButton" type="button">Sign out</button>
+      </div>
+    </section>
+  </dialog>
+
+  <div class="store-toast" id="storeToast" role="status" aria-live="polite" hidden></div>
+  <footer class="store-footer">
+    <a class="store-brand store-footer-brand" href="../Homepage/index.html">
+      <span class="store-brand-mark" aria-hidden="true">S</span>
+      <span>Spotibai <small>STORE</small></span>
+    </a>
+    <span>Product information from the Spotibai business catalog.</span>
+  </footer>
+
+  <script type="module" src="./store.js"></script>
+</body>
+</html>
