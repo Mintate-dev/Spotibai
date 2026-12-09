@@ -2,7 +2,7 @@
 
 Spotibai is a static HTML/CSS application built with Vite and the official
 Supabase JavaScript client. The existing page layouts and styling remain in
-`Website/Website`.
+`frontend`.
 
 ## Local development
 
@@ -48,7 +48,7 @@ It defines the existing customer, product/price, HR, sales/detail/payment, and
 audit tables used by the app. **Do not rerun this file against an existing
 database:** its opening `DROP TABLE ... CASCADE` statements are destructive.
 The Spotibai integration migration is additive and is at
-[`supabase/migrations/20261103235500_auth_profiles_rls.sql`](./supabase/migrations/20261103235500_auth_profiles_rls.sql).
+[`backend/supabase/migrations/20261103235500_auth_profiles_rls.sql`](./backend/supabase/migrations/20261103235500_auth_profiles_rls.sql).
 
 Before applying the migration, confirm that the ten business tables and
 `audit_log` already exist in the Supabase project's `public` schema. The
@@ -67,21 +67,21 @@ status, or permissions. Admins can manage User accounts only; only an active
 Super Admin may assign Admin or Super Admin roles.
 
 After applying the initial auth/RLS migration, apply any later numbered files in
-[`supabase/migrations`](./supabase/migrations) in order. Later migrations add a
+[`backend/supabase/migrations`](./backend/supabase/migrations) in order. Later migrations add a
 status-only applicant-review RPC, so approval or rejection does not rewrite or
 validate profile names, and synchronize available Google name metadata without
 changing account roles or status. The
-[`20261104002000_payment_report_permission.sql`](./supabase/migrations/20261104002000_payment_report_permission.sql)
+[`20261104002000_payment_report_permission.sql`](./backend/supabase/migrations/20261104002000_payment_report_permission.sql)
 migration adds the `reports.payment` permission to the database allowlist. It
 does not create or alter business tables or RLS policies; Payment Report reads
 existing `payment` rows protected by the existing `sales.view` permission.
 The
-[`20261104003000_realtime_publication.sql`](./supabase/migrations/20261104003000_realtime_publication.sql)
+[`20261104003000_realtime_publication.sql`](./backend/supabase/migrations/20261104003000_realtime_publication.sql)
 migration adds the existing `profiles`, ERP, and `audit_log` tables to the
 `supabase_realtime` publication when not already present. It does not change
 table definitions or RLS policies; row visibility continues to be governed by
 the existing policies. The
-[`20261105000000_protect_superadmin_accounts.sql`](./supabase/migrations/20261105000000_protect_superadmin_accounts.sql)
+[`20261105000000_protect_superadmin_accounts.sql`](./backend/supabase/migrations/20261105000000_protect_superadmin_accounts.sql)
 migration makes all profile-management RPCs reject changes to existing Super
 Admin accounts, serializes actor/target checks, and reapplies profile column
 grants and self-only update policies. Apply it after the earlier migrations in
@@ -126,7 +126,7 @@ the public signup page does not grant any privileges.
 ## User invitations
 
 The User Management “Add User” action uses the
-[`invite-user` Edge Function](./supabase/functions/invite-user/index.ts). It
+[`invite-user` Edge Function](./backend/supabase/functions/invite-user/index.ts). It
 validates the caller's Auth session and database role before using the
 service-role key server-side to send an invitation. Deploy it with the
 Supabase CLI and configure the function's `ALLOWED_ORIGINS` secret to include
