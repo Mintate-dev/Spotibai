@@ -67,7 +67,8 @@ staff-facing management workspace.
 | Vinz Harvey D. Palivino| DB Admin |
 | Derek Mathew P. Gines | Developer |
 | Nikko Bryce O. Dua | Scrum Master |
-| Ashley Lyza G. Raguine| UI/UX Designer |
+| Ashley Lyza G. Raguine | UI/UX Designer |
+| Kirst Raven S. Dote | Tester |
 
 ## Project Goals
 
