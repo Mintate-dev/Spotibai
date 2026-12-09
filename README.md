@@ -64,10 +64,10 @@ staff-facing management workspace.
 
 | Team Member | Role |
 |---|---|
-| Palivino, Vinz Harvey D. | DB Admin |
-| GINES, DEREK MATHEW P | Developer |
-| Dua, Nikko Bryce O. | Scrum Master |
-| RAGUINE, ASHLEY LYZA G | UI/UX Designer |
+| Vinz Harvey D. Palivino| DB Admin |
+| Derek Mathew P. Gines | Developer |
+| Nikko Bryce O. Dua | Scrum Master |
+| Ashley Lyza G. Raguine| UI/UX Designer |
 
 ## Project Goals
 
