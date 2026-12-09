@@ -5267,7 +5267,7 @@
 
     function canManageUserAccount(user) {
       if (!currentUser || !user || user.id === currentUser.id) return false;
-      if (currentUser.role === 'superadmin') return user.role !== 'superadmin';
+      if (currentUser.role === 'superadmin') return true;
       return currentUser.role === 'admin' && user.role === 'user';
     }
 
@@ -5343,12 +5343,10 @@
             let actions = '';
             const canManageAccount = canManageUserAccount(u);
             const canEditUser = canManageAccount || (isSuper && isSelf);
-            if (isSuper && u.role === 'superadmin' && !isSelf) {
-              actions = '<span title="Super Admin accounts cannot be managed by another Super Admin.">Protected account</span>';
-            } else if (currentUser.role === 'admin' && u.role === 'admin') {
+            if (currentUser.role === 'admin' && u.role === 'admin') {
               actions = '<span title="Admins cannot modify another Admin account.">Protected account</span>';
             }
-            if (u.status === 'pending' && canManageAccount) {
+            if (u.status === 'pending' && u.role === 'user' && canManageAccount) {
               actions += `<button type="button" class="btn-restore" onclick="umApprove(${dashboardActionArgument(u.id)})">Approve</button>`;
               actions += `<button type="button" class="btn-del" onclick="umDisapprove(${dashboardActionArgument(u.id)})">Disapprove</button>`;
             }
@@ -5390,7 +5388,7 @@
         </div>
         <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:16px;">
           ${isSuper
-            ? 'Superadmin: manage Admin and User accounts. Superadmin accounts cannot be managed by other Superadmins.'
+            ? 'Superadmin: manage Admin, User, and other Superadmin accounts. The last active Superadmin is protected.'
             : 'Admin: manage Users only. Admin authority and Superadmin accounts cannot be modified.'}
         </p>
         <div class="data-table-wrap">
