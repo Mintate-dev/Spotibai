@@ -957,6 +957,10 @@
         <button class="modal-close" onclick="closeUmRightsModal()">&times;</button>
       </div>
       <div class="modal-body">
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="umSelectAll(true)">All</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="umSelectAll(false)">None</button>
+        </div>
         <div id="umRightsBody" class="modal-body-scroll"></div>
         <div style="display:flex;gap:10px;margin-top:16px;">
           <button type="button" class="btn btn-primary btn-full" onclick="saveUmRights()">Save Rights</button>
