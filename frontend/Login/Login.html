@@ -638,6 +638,31 @@
 
           if (result.error) throw result.error;
           if (mode === 'signin') {
+            var profileResult = await client.from('profiles')
+              .select('account_status')
+              .eq('id', result.data.user.id)
+              .maybeSingle();
+
+            if (profileResult.error || !profileResult.data
+                || profileResult.data.account_status !== 'active') {
+              var signOutResult = await client.auth.signOut({ scope: 'local' });
+              if (signOutResult.error) throw signOutResult.error;
+              if (profileResult.error) throw profileResult.error;
+
+              var accountState = profileResult.data?.account_status;
+              status.textContent = accountState === 'pending'
+                ? 'Your account is pending administrator approval.'
+                : accountState === 'blocked'
+                  ? 'Your account is blocked. Contact an administrator.'
+                  : accountState === 'disapproved'
+                    ? 'Your registration was not approved.'
+                    : 'Your account profile could not be found. Contact an administrator.';
+
+              submitButton.disabled = false;
+              return;
+            }
+          }
+          if (mode === 'signin') {
             try {
               if (rememberMe.checked) {
                 window.localStorage.setItem(rememberedEmailStorageKey, request.email);
@@ -768,17 +793,25 @@
             .select('account_status')
             .eq('id', sessionResult.data.session.user.id)
             .maybeSingle();
-          if (profileResult.error) throw profileResult.error;
-          if (profileResult.data && profileResult.data.account_status === 'active') {
+
+          if (profileResult.data && profileResult.data.account_status === 'active'
+              && !profileResult.error) {
             window.location.replace('../Dashboard/Dashboard.html');
-          } else if (profileResult.data) {
-            var accountState = profileResult.data.account_status;
-            signinStatus.textContent = accountState === 'pending'
-              ? 'Your account is pending administrator approval.'
-              : accountState === 'blocked'
-                ? 'Your account is blocked. Contact an administrator.'
-                : 'Your registration was not approved.';
+            return;
           }
+
+          var accountState = profileResult.data?.account_status;
+          var signOutResult = await client.auth.signOut({ scope: 'local' });
+          if (signOutResult.error) throw signOutResult.error;
+          if (profileResult.error) throw profileResult.error;
+
+          signinStatus.textContent = accountState === 'pending'
+            ? 'Your account is pending administrator approval.'
+            : accountState === 'blocked'
+              ? 'Your account is blocked. Contact an administrator.'
+              : accountState === 'disapproved'
+                ? 'Your registration was not approved.'
+                : 'Your account profile could not be found. Contact an administrator.';
         }
       }).catch(function (error) {
         console.error('Unable to restore the authentication session.', error);
