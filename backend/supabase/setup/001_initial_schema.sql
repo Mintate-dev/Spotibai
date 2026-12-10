@@ -1275,9 +1275,12 @@ BEGIN
         SELECT string_agg(quote_literal(k), ',') INTO v_args
           FROM unnest(string_to_array(r.keycols, ',')) AS k;
 
-        EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE ON public.%I
-                        FOR EACH ROW EXECUTE FUNCTION public.trg_check_children()',
-                       r.tbl || '_bu_check', r.tbl);
+        -- Sale detail and payment rows remain available as history after a sale is inactivated.
+        IF r.tbl <> 'sales' THEN
+            EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE ON public.%I
+                            FOR EACH ROW EXECUTE FUNCTION public.trg_check_children()',
+                           r.tbl || '_bu_check', r.tbl);
+        END IF;
         EXECUTE format('CREATE TRIGGER %I BEFORE INSERT OR UPDATE ON public.%I
                         FOR EACH ROW EXECUTE FUNCTION public.trg_set_stamp()',
                        r.tbl || '_biu_stamp', r.tbl);

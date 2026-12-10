@@ -11,6 +11,7 @@ Testing must confirm that job history records are accurate, properly associated 
 The test cases cover:
 
 - Viewing an employee's job history.
+- Identifying current, previous, upcoming, and inactive job-history records by effective date.
 - Adding a job history record.
 - Recording job titles, departments, and other supported job details.
 - Validating effective dates.
@@ -110,6 +111,7 @@ All sample information is for testing only. Adjust the values to match the appli
 | JH-031 | Edit an existing history record | Modify an existing record using an authorized account, if editing is supported. | The system saves the permitted changes correctly. |
 | JH-032 | Verify history after an edit | Reopen the edited record. | The displayed information reflects the saved changes without unrelated records being altered. |
 | JH-033 | Attempt to create conflicting job history | Add records with overlapping or conflicting effective periods, if the application supports period-based assignments. | The system applies the approved conflict-prevention rules. |
+| JH-040 | Verify assignment status by effective date | Create or review an employee with a previous assignment, a current assignment, a future-dated assignment, and a soft-deleted record. | The latest non-deleted assignment effective today is Current; older non-deleted assignments are Previous; future assignments are Upcoming; soft-deleted records are Inactive. |
 
 ### F. Access Control and Data Protection
 
@@ -197,7 +199,7 @@ Complete this section after testing.
 
 | Metric | Result |
 |---|---:|
-| Total Test Cases | 39 |
+| Total Test Cases | 40 |
 | Passed |  |
 | Failed |  |
 | Blocked |  |

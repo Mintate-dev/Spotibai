@@ -541,6 +541,58 @@ footer { background: #f7faf9; }
 .data-table { min-width: 620px; font-size: .86rem; }
 .data-table th { background: #f4f8f6; color: #60766e; font-size: .69rem; letter-spacing: .08em; padding: 13px 16px; }
 .data-table td { padding: 13px 16px; }
+.sales-list-table { width: 100%; min-width: 0; table-layout: fixed; font-size: .76rem; }
+.sales-list-table th,
+.sales-list-table td { padding: 8px 9px; overflow-wrap: anywhere; vertical-align: top; }
+.sales-list-table th { white-space: normal; }
+.sales-list-table:not(.sales-list-table-admin) th:nth-child(1) { width: 10%; }
+.sales-list-table:not(.sales-list-table-admin) th:nth-child(2) { width: 9%; }
+.sales-list-table:not(.sales-list-table-admin) th:nth-child(3) { width: 16%; }
+.sales-list-table:not(.sales-list-table-admin) th:nth-child(4) { width: 12%; }
+.sales-list-table:not(.sales-list-table-admin) th:nth-child(5) { width: 16%; }
+.sales-list-table:not(.sales-list-table-admin) th:nth-child(6) { width: 9%; }
+.sales-list-table:not(.sales-list-table-admin) th:nth-child(7) { width: 14%; }
+.sales-list-table:not(.sales-list-table-admin) th:nth-child(8) { width: 14%; }
+.sales-list-table-admin th:nth-child(1) { width: 8%; }
+.sales-list-table-admin th:nth-child(2) { width: 8%; }
+.sales-list-table-admin th:nth-child(3) { width: 11%; }
+.sales-list-table-admin th:nth-child(4) { width: 10%; }
+.sales-list-table-admin th:nth-child(5) { width: 13%; }
+.sales-list-table-admin th:nth-child(6) { width: 8%; }
+.sales-list-table-admin th:nth-child(7) { width: 9%; }
+.sales-list-table-admin th:nth-child(8) { width: 8%; }
+.sales-list-table-admin th:nth-child(9) { width: 9%; }
+.sales-list-table-admin th:nth-child(10) { width: 16%; }
+.sales-list-table .action-btns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.sales-list-table .action-btns button { width: 100%; min-width: 0; padding: 5px 6px; font-size: .68rem; }
+.sales-list-table .sales-status-heading,
+.sales-list-table .sales-status-cell { text-align: center; }
+.sales-list-table .sales-status-cell { vertical-align: middle; }
+.sales-list-table .sales-status-cell .badge { white-space: nowrap; overflow-wrap: normal; }
+.sales-product-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 4px; }
+.sales-product-item {
+  display: flex;
+  min-width: 0;
+  justify-self: start;
+  max-width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  padding: 3px 4px;
+  border: 1px solid rgb(57 132 102 / 22%);
+  border-radius: 5px;
+  background: rgb(9 34 24 / 72%);
+  font-size: .65rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.sales-product-code { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sales-product-quantity { flex: 0 0 auto; color: #a7c9b8; font-variant-numeric: tabular-nums; }
+.sales-product-empty { color: #9eb8ad; font-size: .72rem; }
 .data-table tr:hover td { background: #f5faf8; }
 .data-table tr.deleted-row td { background: #fff5f3; }
 .data-table tr.deleted-row:hover td { background: #ffefec; }
@@ -1333,6 +1385,10 @@ body.sidebar-resizing #dashboard .main-content { transition: none; }
   border-color: rgb(62 111 90 / 17%);
   color: #d5e5dd;
 }
+body.dashboard-page .data-table th.status-column,
+body.dashboard-page .data-table td.status-column {
+  text-align: center;
+}
 #dashboard:not(.dashboard-home-active) .badge-active,
 #priceHistModal .badge-active {
   border: 1px solid rgb(0 217 155 / 24%);
@@ -1390,6 +1446,16 @@ body.sidebar-resizing #dashboard .main-content { transition: none; }
   width: max-content;
   max-width: none;
   flex-wrap: nowrap;
+}
+#dashboard.sidebar-compact:not(.dashboard-home-active) .sales-list-table .stamp-text {
+  width: auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#dashboard.sidebar-compact:not(.dashboard-home-active) .sales-list-table .action-btns {
+  width: 100%;
+  max-width: none;
 }
 #dashboard:not(.dashboard-home-active) .data-table tr:hover td { background: #0c2118; }
 #dashboard:not(.dashboard-home-active) .data-table tr.deleted-row td {
@@ -1466,6 +1532,58 @@ body.sidebar-resizing #dashboard .main-content { transition: none; }
 #priceHistModal .action-btns .btn-edit:hover { border-color: rgb(0 217 155 / 60%); background: #103629; color: #c9ffe7; }
 #priceHistModal .action-btns .btn-del { border-color: rgb(196 91 83 / 32%); color: #e5a19a; }
 #priceHistModal .action-btns .btn-del:hover { border-color: rgb(229 113 99 / 64%); background: #38201d; color: #ffc2b9; }
+#sdListModal .badge-active {
+  border: 1px solid rgb(0 217 155 / 24%);
+  background: linear-gradient(135deg, rgb(0 115 79 / 28%), rgb(4 46 34 / 72%));
+  color: #85edc3;
+  box-shadow: inset 0 1px rgb(255 255 255 / 4%);
+}
+#sdListModal .badge-deleted {
+  border: 1px solid rgb(229 113 99 / 32%);
+  background: linear-gradient(135deg, rgb(121 45 39 / 38%), rgb(47 22 20 / 78%));
+  color: #ffc2b9;
+  box-shadow: inset 0 1px rgb(255 255 255 / 4%);
+}
+#sdListModal .action-btns button {
+  border: 1px solid rgb(57 132 102 / 36%);
+  background: linear-gradient(145deg, #0b2118, #081811);
+  color: #b9d9c9;
+}
+#sdListModal .action-btns .btn-edit {
+  border-color: rgb(0 217 155 / 25%);
+  color: #8ce7c1;
+}
+#sdListModal .action-btns .btn-edit:hover {
+  border-color: rgb(0 217 155 / 60%);
+  background: #103629;
+  color: #c9ffe7;
+}
+#sdListModal .action-btns .btn-del {
+  border-color: rgb(196 91 83 / 32%);
+  color: #e5a19a;
+}
+#sdListModal .action-btns .btn-del:hover {
+  border-color: rgb(229 113 99 / 64%);
+  background: #38201d;
+  color: #ffc2b9;
+}
+#sdListModal .action-btns .btn-restore {
+  border-color: rgb(0 217 155 / 30%);
+  color: #88e6bd;
+}
+#sdListModal .action-btns .btn-restore:hover {
+  border-color: rgb(0 217 155 / 65%);
+  background: #103629;
+  color: #c9ffe7;
+}
+#sdListModal .btn-primary {
+  background: linear-gradient(135deg, #087f68, #0b9b7d);
+  color: #f3fffa;
+  box-shadow: 0 6px 14px rgb(8 127 104 / 22%);
+}
+#sdListModal .btn-primary:hover {
+  background: linear-gradient(135deg, #066653, #087f68);
+}
 body.dashboard-page .modal-overlay {
   background: rgb(0 8 6 / 78%);
   backdrop-filter: blur(9px);
@@ -1481,6 +1599,47 @@ body.dashboard-page .modal-header p { color: #9db8ac; }
 body.dashboard-page .modal-close { color: #a9c5b7; }
 body.dashboard-page .modal-close:hover { background: #123425; color: #eafff3; }
 body.dashboard-page .modal-body { color: #d5e5dd; }
+body.dashboard-page #sdListModal .modal {
+  width: min(1180px, calc(100vw - 48px));
+  max-width: none;
+}
+body.dashboard-page #customerDetailsModal .modal {
+  width: min(1180px, calc(100vw - 48px));
+  max-width: none;
+}
+body.dashboard-page #customerDetailsBody .profile-details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+body.dashboard-page #customerDetailsBody .profile-details-grid > div {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid rgb(57 132 102 / 26%);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgb(9 34 24 / 88%), rgb(5 20 14 / 94%));
+  box-shadow: inset 0 1px rgb(255 255 255 / 3%);
+}
+body.dashboard-page #customerDetailsBody .profile-details-grid dt {
+  color: #91b4a4;
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+body.dashboard-page #customerDetailsBody .profile-details-grid dd {
+  margin: 8px 0 0;
+  color: #eff8f4;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+body.dashboard-page #umRightsBody.modal-body-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+body.dashboard-page #umRightsBody.modal-body-scroll::-webkit-scrollbar { display: none; }
 body.dashboard-page #profileModal .modal {
   width: min(900px, calc(100vw - 32px));
   max-width: none;
@@ -1998,15 +2157,17 @@ body.dashboard-page .dashboard-select-menu {
   z-index: 3000;
   display: grid;
   gap: 4px;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: 7px;
   border: 1px solid rgb(33 132 100 / 52%);
   border-radius: 10px;
   background: linear-gradient(145deg, #0b3025, #08251d);
   box-shadow: 0 14px 35px rgb(0 0 0 / 48%), inset 0 1px rgb(255 255 255 / 4%);
-  scrollbar-color: #188c69 #08251d;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
+body.dashboard-page .dashboard-select-menu::-webkit-scrollbar { display: none; }
 body.dashboard-page .dashboard-select-menu[hidden] { display: none !important; }
 body.dashboard-page .dashboard-select-option {
   width: 100%;
@@ -2158,7 +2319,91 @@ body.dashboard-page .modal .filter-tab.active { background: #123425; color: #78e
 body.dashboard-page .modal .data-table-wrap { border-color: rgb(40 104 82 / 28%); background: #07140f; }
 body.dashboard-page .modal .data-table th { border-color: rgb(62 111 90 / 24%); background: #0a1c15; color: #8eafa0; }
 body.dashboard-page .modal .data-table td { border-color: rgb(62 111 90 / 17%); background: transparent; color: #d5e5dd; }
+body.dashboard-page .modal .empty-state {
+  border: 1px solid rgb(57 132 102 / 22%);
+  border-radius: 10px;
+  background: linear-gradient(145deg, #0b2118, #081811);
+  color: #a9c2b5;
+}
 body.dashboard-page .modal .data-table tr:hover td { background: #0c2118; }
+body.dashboard-page #jhListModal .badge-current {
+  border: 1px solid rgb(0 217 155 / 38%);
+  background: rgb(0 217 155 / 14%);
+  color: #8ce7c1;
+}
+body.dashboard-page #jhListModal .badge-previous {
+  border: 1px solid rgb(141 164 152 / 28%);
+  background: rgb(141 164 152 / 10%);
+  color: #b6c9bf;
+}
+body.dashboard-page #jhListModal .badge-upcoming {
+  border: 1px solid rgb(91 167 237 / 38%);
+  background: rgb(40 104 158 / 22%);
+  color: #a9d8ff;
+}
+body.dashboard-page #jhListModal .badge-deleted {
+  border: 1px solid rgb(229 113 99 / 36%);
+  background: rgb(105 33 32 / 28%);
+  color: #ffc2b9;
+}
+body.dashboard-page #priceHistModal .badge-current {
+  border: 1px solid rgb(0 217 155 / 38%);
+  background: rgb(0 217 155 / 14%);
+  color: #8ce7c1;
+}
+body.dashboard-page #priceHistModal .badge-previous {
+  border: 1px solid rgb(141 164 152 / 28%);
+  background: rgb(141 164 152 / 10%);
+  color: #b6c9bf;
+}
+body.dashboard-page #priceHistModal .badge-deleted {
+  border: 1px solid rgb(229 113 99 / 36%);
+  background: rgb(105 33 32 / 28%);
+  color: #ffc2b9;
+}
+body.dashboard-page #jhListModal .action-btns button {
+  border: 1px solid rgb(57 132 102 / 36%);
+  background: linear-gradient(145deg, #0b2118, #081811);
+  color: #b9d9c9;
+}
+body.dashboard-page #jhListModal .action-btns .btn-edit,
+body.dashboard-page #jhListModal .action-btns .btn-restore {
+  border-color: rgb(0 217 155 / 30%);
+  color: #8ce7c1;
+}
+body.dashboard-page #jhListModal .action-btns .btn-edit:hover,
+body.dashboard-page #jhListModal .action-btns .btn-restore:hover {
+  border-color: rgb(0 217 155 / 65%);
+  background: #103629;
+  color: #c9ffe7;
+}
+body.dashboard-page #jhListModal .action-btns .btn-del {
+  border-color: rgb(229 113 99 / 36%);
+  color: #e5a19a;
+}
+body.dashboard-page #jhListModal .action-btns .btn-del:hover {
+  border-color: rgb(229 113 99 / 64%);
+  background: #38201d;
+  color: #ffc2b9;
+}
+body.dashboard-page #jhListModal #jhListToolbar > .btn-primary {
+  border: none;
+  background: linear-gradient(135deg, #087f68, #0b9b7d);
+  color: #f3fffa;
+  box-shadow: 0 6px 14px rgb(8 127 104 / 22%);
+}
+body.dashboard-page #jhListModal #jhListToolbar > .btn-primary:hover {
+  background: linear-gradient(135deg, #066653, #087f68);
+}
+body.dashboard-page #jhListModal .modal {
+  width: min(1180px, calc(100vw - 48px));
+  max-width: none;
+  max-height: calc(100dvh - 40px);
+}
+body.dashboard-page #jhListModal .modal-body-scroll {
+  max-height: min(68vh, 640px);
+  overflow: auto;
+}
 body.dashboard-page .confirm-delete-modal { max-width: 440px; }
 body.dashboard-page .activity-history-modal { max-width: 680px; }
 body.dashboard-page .activity-history-modal .modal-body-scroll { max-height: min(65vh, 560px); overflow-y: auto; }
@@ -2298,6 +2543,7 @@ body.dashboard-page .modal .btn-confirm-delete:focus-visible {
 #dashboard .activity-copy span { overflow: hidden; color: #b6ccc3; font-size: .68rem; text-overflow: ellipsis; white-space: nowrap; }
 #dashboard .activity-item time { color: #a8c1b7; font-size: .63rem; white-space: nowrap; }
 #dashboard .dashboard-empty { padding: 18px 10px; color: #9eb8ad; font-size: .76rem; line-height: 1.6; }
+#dashboard .recent-sales-today { margin: -7px 0 7px; color: #87a79b; font-size: .68rem; }
 #dashboard .overview-caption { margin-top: -12px; color: #87a79b; font-size: .68rem; }
 #dashboard .overview-main { display: flex; align-items: center; justify-content: space-around; gap: 15px; margin: 25px 0 18px; }
 #dashboard .overview-donut { width: 128px; height: 128px; flex: 0 0 128px; display: grid; place-items: center; border-radius: 50%; background: var(--overview-chart); transform: rotate(-90deg); }

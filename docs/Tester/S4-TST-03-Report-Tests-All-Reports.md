@@ -81,7 +81,7 @@ The following details are based on the inspected dashboard implementation.
 
 | Report | Individual Permission | Source Permissions | Date Range | Top N | Additional Filter |
 |---|---|---|---|---|---|
-| Top Customers | `reports.topCustomers` | `customers.view`, `sales.view`, `sales.detailView`, `products.view` | Yes | Yes | None |
+| Top Customers | `reports.topCustomers` | `customers.view`, `sales.view`, `sales.detailView`, `products.view` | Yes | No | All active customers, ranked by sales |
 | Product Master List | `reports.productMaster` | `products.view` | No | No | None |
 | Top Products | `reports.topProducts` | `products.view`, `sales.view`, `sales.detailView` | Yes | Yes | None |
 | Active Employees | `reports.activeEmployees` | `hr.view` | No | No | Active employees only |
@@ -112,7 +112,6 @@ Do not mark date filtering as failed for a report that does not have this featur
 
 The dashboard provides a Top N input for:
 
-- Top Customers
 - Top Products
 - Top Sales
 
@@ -279,19 +278,19 @@ The expected report values must be calculated from the exact prepared data and t
 
 ### 7.1 Top Customers
 
-**Expected report behavior:** Ranks customers by sales amount within the selected date range and limits the results according to Top N.
+**Expected report behavior:** Displays every active customer, including customers with no qualifying sales, ranked from highest to lowest sales amount within the selected date range.
 
 | Test ID | Test Scenario | Test Steps | Expected Result | Actual Result | Status |
 |---|---|---|---|---|---|
-| CUS-001 | Display Top Customers | 1. Open Top Customers. 2. Review the report rows. | Customers with active sales are displayed with rank, customer number, name, and total sales. | Not Recorded | Not Run |
+| CUS-001 | Display all customers | 1. Open Top Customers. 2. Review the report rows. | Every active customer is displayed with rank, customer number, name, and total sales, including customers with zero sales. | Not Recorded | Not Run |
 | CUS-002 | Verify customer sales totals | 1. Prepare sales details for multiple customers. 2. Calculate each customer's expected total. 3. Compare with the report. | Each customer total matches the independently calculated sales amount. | Not Recorded | Not Run |
 | CUS-003 | Verify customer ranking | 1. Prepare customers with different sales totals. 2. Open Top Customers. | Customers are ranked in descending order of sales amount. | Not Recorded | Not Run |
 | CUS-004 | Apply From date | 1. Set From to 2026-12-05. 2. Review the report. | Sales before the From date are excluded. | Not Recorded | Not Run |
 | CUS-005 | Apply To date | 1. Set To to 2026-12-10. 2. Review the report. | Sales after the To date are excluded. | Not Recorded | Not Run |
 | CUS-006 | Apply both date boundaries | 1. Set From to 2026-12-05. 2. Set To to 2026-12-10. | Only sales within the inclusive date range contribute to customer totals. | Not Recorded | Not Run |
-| CUS-007 | Apply Top N value | 1. Set Top N to 2. 2. Review the report. | Exactly the first two ranked customers are displayed when at least two qualifying customers exist. | Not Recorded | Not Run |
-| CUS-008 | Verify default Top N | 1. Open Top Customers without changing the Top N value. | The default Top N value is 10 and no more than 10 ranked customers are displayed. | Not Recorded | Not Run |
-| CUS-009 | Verify empty customer sales data | 1. Select a date range with no qualifying sales. | The report displays the no-sales-data empty state. | Not Recorded | Not Run |
+| CUS-007 | Include more than ten customers | 1. Prepare at least 11 active customers. 2. Open Top Customers. | All active customers are displayed; the list is not limited to ten rows. | Not Recorded | Not Run |
+| CUS-008 | Include customers without sales | 1. Prepare an active customer with no qualifying sales. 2. Open the report. | The customer appears below customers with sales with a total of $0.00. | Not Recorded | Not Run |
+| CUS-009 | Verify no sales in selected period | 1. Select a date range with no qualifying sales. | All active customers remain listed with $0.00 sales. An empty state appears only when there are no active customers. | Not Recorded | Not Run |
 | CUS-010 | Exclude inactive sales and details | 1. Prepare inactive sales or deleted sales details. 2. Open the report. | Inactive sales and deleted sales details do not contribute to customer totals. | Not Recorded | Not Run |
 
 ### 7.2 Product Master List
@@ -707,7 +706,7 @@ The inspected dashboard establishes these implementation details:
 
 1. Eight report entries are defined, although the issue title refers to seven.
 2. Date range controls are provided for Top Customers, Top Products, Top Sales, and Payment Report.
-3. Top N controls are provided for Top Customers, Top Products, and Top Sales.
+3. Top N controls are provided for Top Products and Top Sales. Top Customers includes all active customers.
 4. Product Master List displays active products and current prices.
 5. Active Employees excludes employees with a separation date.
 6. All Employees includes separated employees but excludes deleted records.

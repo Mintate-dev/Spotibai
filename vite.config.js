@@ -20,7 +20,9 @@ export default defineConfig({
         homepage: resolve(applicationRoot, 'Homepage/index.html'),
         login: resolve(applicationRoot, 'Login/Login.html'),
         dashboard: resolve(applicationRoot, 'Dashboard/Dashboard.html'),
-        store: resolve(applicationRoot, 'Store/Store.html')
+        store: resolve(applicationRoot, 'Store/Store.html'),
+        checkout: resolve(applicationRoot, 'Store/checkout.html'),
+        orders: resolve(applicationRoot, 'Store/orders.html')
       }
     }
   }

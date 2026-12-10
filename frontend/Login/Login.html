@@ -1,4 +1,4 @@
-notepad "$p"<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -245,11 +245,25 @@ notepad "$p"<!DOCTYPE html>
       var recoveryMode = document.documentElement.dataset.authMode === 'recovery';
       var callbackUrl = new URL(window.location.href);
       var confirmationCallback = callbackUrl.searchParams.get('auth') === 'confirmed';
-      var returnToStore = callbackUrl.searchParams.get('returnTo') === 'store';
+      var requestedStoreReturn = callbackUrl.searchParams.get('returnTo');
+      var storeReturnTarget = ['store', 'checkout', 'orders'].indexOf(requestedStoreReturn) >= 0
+        ? requestedStoreReturn
+        : '';
+      var returnToStore = storeReturnTarget === 'store';
       var callbackErrorCode = callbackUrl.searchParams.get('error_code') || '';
       var callbackErrorDescription = callbackUrl.searchParams.get('error_description')
         || callbackUrl.searchParams.get('error') || '';
       var confirmationSessionVerified = false;
+      function storeReturnUrl(target) {
+        if (target === 'checkout') return '../Store/checkout.html';
+        if (target === 'orders') return '../Store/orders.html';
+        return '../Store/Store.html';
+      }
+
+      function loginRedirectUrl() {
+        return storeReturnTarget ? storeReturnUrl(storeReturnTarget) : '../Dashboard/Dashboard.html';
+      }
+
       function confirmationErrorMessage() {
         if (callbackErrorCode === 'otp_expired' || /expired|invalid.*(link|token|otp)|already used/i.test(callbackErrorDescription)) {
           return 'This confirmation link has expired, is invalid, or has already been used. Request a new confirmation email and try again.';
@@ -626,7 +640,11 @@ notepad "$p"<!DOCTYPE html>
                   first_name: request.firstName,
                   last_name: request.lastName
                 },
-                emailRedirectTo: new URL('Login.html?mode=signin&auth=confirmed', window.location.href).href
+                emailRedirectTo: new URL(
+                  'Login.html?mode=signin&auth=confirmed'
+                    + (storeReturnTarget ? '&returnTo=' + encodeURIComponent(storeReturnTarget) : ''),
+                  window.location.href
+                ).href
               }
             });
           } else {
@@ -637,30 +655,13 @@ notepad "$p"<!DOCTYPE html>
           }
 
           if (result.error) throw result.error;
-          if (mode === 'signin') {
-            var profileResult = await client.from('profiles')
-              .select('account_status')
-              .eq('id', result.data.user.id)
-              .maybeSingle();
-
-            if (profileResult.error || !profileResult.data
-                || profileResult.data.account_status !== 'active') {
-              var signOutResult = await client.auth.signOut({ scope: 'local' });
-              if (signOutResult.error) throw signOutResult.error;
-              if (profileResult.error) throw profileResult.error;
-
-              var accountState = profileResult.data?.account_status;
-              status.textContent = accountState === 'pending'
-                ? 'Your account is pending administrator approval.'
-                : accountState === 'blocked'
-                  ? 'Your account is blocked. Contact an administrator.'
-                  : accountState === 'disapproved'
-                    ? 'Your registration was not approved.'
-                    : 'Your account profile could not be found. Contact an administrator.';
-
-              submitButton.disabled = false;
-              return;
-            }
+          if (mode === 'signin'
+              && result.data.user?.app_metadata?.spotibai_store_customer === true) {
+            var signOutResult = await client.auth.signOut({ scope: 'local' });
+            if (signOutResult.error) throw signOutResult.error;
+            signinStatus.textContent = 'Store customer accounts should sign in through the Spotibai Store.';
+            submitButton.disabled = false;
+            return;
           }
           if (mode === 'signin') {
             try {
@@ -678,7 +679,7 @@ notepad "$p"<!DOCTYPE html>
             submitButton.disabled = false;
             return;
           }
-          window.location.assign('../Dashboard/Dashboard.html');
+          window.location.assign(loginRedirectUrl());
         } catch (error) {
           console.error('Supabase authentication failed.', error);
           status.textContent = error && error.message === 'Failed to fetch'
@@ -688,30 +689,23 @@ notepad "$p"<!DOCTYPE html>
         }
       }
 
-async function updateRecoveredPassword() {
-  signupStatus.textContent = 'Updating your password…';
-  var submitButton = signupForm.querySelector('button[type="submit"]');
-  submitButton.disabled = true;
+      async function updateRecoveredPassword() {
+        signupStatus.textContent = 'Updating your password…';
+        var submitButton = signupForm.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        try {
+          var client = await window.spotibaiSupabaseReady;
+          var result = await client.auth.updateUser({ password: signupPassword.value });
+          if (result.error) throw result.error;
+          await client.auth.signOut();
+          window.location.replace('Login.html?mode=signin');
+        } catch (error) {
+          console.error('Password recovery failed.', error);
+          signupStatus.textContent = error.message || 'Unable to update your password. Request a new recovery link.';
+          submitButton.disabled = false;
+        }
+      }
 
-  try {
-    var client = await window.spotibaiSupabaseReady;
-    var result = await client.auth.updateUser({
-      password: signupPassword.value
-    });
-
-    if (result.error) throw result.error;
-
-    var signOutResult = await client.auth.signOut({ scope: 'local' });
-    if (signOutResult.error) throw signOutResult.error;
-
-    window.location.replace('Login.html?mode=signin');
-  } catch (error) {
-    console.error('Password recovery failed.', error);
-    signupStatus.textContent =
-      'Unable to complete the password update. Please try again or request a new recovery link.';
-    submitButton.disabled = false;
-  }
-}
       document.querySelectorAll('.social-button').forEach(function (button) {
         button.addEventListener('click', async function () {
           var activeStatus = auth.classList.contains('right-panel-active') ? signinStatus : signupStatus;
@@ -771,30 +765,11 @@ async function updateRecoveredPassword() {
       auth.classList.toggle('right-panel-active', showSignin);
       document.documentElement.dataset.authReady = 'true';
 
-window.spotibaiSupabaseReady.then(async function (client) {
-  var sessionResult = await client.auth.getSession();
-  if (sessionResult.error) throw sessionResult.error;
-
-  if (recoveryMode) {
-    if (
-      callbackErrorCode ||
-      callbackErrorDescription ||
-      !sessionResult.data.session
-    ) {
-      clearAuthCallbackUrl();
-
-      signupPassword.disabled = true;
-      signupConfirmPassword.disabled = true;
-      signupForm.querySelector('button[type="submit"]').disabled = true;
-
-      signupStatus.textContent =
-        'This recovery link is invalid or expired. Please request a new recovery link.';
-    }
-
-    return;
-  }
-
-  if (confirmationCallback) {
+      window.spotibaiSupabaseReady.then(async function (client) {
+        if (recoveryMode) return;
+        var sessionResult = await client.auth.getSession();
+        if (sessionResult.error) throw sessionResult.error;
+        if (confirmationCallback) {
           clearAuthCallbackUrl();
           if (callbackErrorCode || callbackErrorDescription) {
             signinStatus.textContent = confirmationErrorMessage();
@@ -807,37 +782,41 @@ window.spotibaiSupabaseReady.then(async function (client) {
           confirmationSessionVerified = true;
           var signOutResult = await client.auth.signOut({ scope: 'local' });
           if (signOutResult.error) throw signOutResult.error;
-          if (returnToStore) {
-            window.location.replace('../Store/Store.html?auth=confirmed');
+          if (storeReturnTarget) {
+            window.location.replace(storeReturnUrl(storeReturnTarget) + '?auth=confirmed');
             return;
           }
           signinStatus.textContent = 'Email confirmed successfully. You can now sign in.';
           return;
         }
         if (sessionResult.data.session) {
-          var profileResult = await client.from('profiles')
-            .select('account_status')
-            .eq('id', sessionResult.data.session.user.id)
-            .maybeSingle();
-
-          if (profileResult.data && profileResult.data.account_status === 'active'
-              && !profileResult.error) {
-            window.location.replace('../Dashboard/Dashboard.html');
+          var isStoreCustomer = sessionResult.data.session.user.app_metadata?.spotibai_store_customer === true;
+          if (isStoreCustomer) {
+            var storeSignOutResult = await client.auth.signOut({ scope: 'local' });
+            if (storeSignOutResult.error) throw storeSignOutResult.error;
+            signinStatus.textContent = 'Store customer accounts should sign in through the Spotibai Store.';
             return;
           }
-
-          var accountState = profileResult.data?.account_status;
+          if (callbackUrl.searchParams.has('code')) {
+            var profileResult = await client.from('profiles')
+              .select('account_status')
+              .eq('id', sessionResult.data.session.user.id)
+              .maybeSingle();
+            if (profileResult.error) throw profileResult.error;
+            if (profileResult.data && profileResult.data.account_status === 'active') {
+              window.location.replace(loginRedirectUrl());
+            } else if (profileResult.data) {
+              var accountState = profileResult.data.account_status;
+              signinStatus.textContent = accountState === 'pending'
+                ? 'Your account is pending administrator approval.'
+                : accountState === 'blocked'
+                  ? 'Your account is blocked. Contact an administrator.'
+                  : 'Your registration was not approved.';
+            }
+            return;
+          }
           var signOutResult = await client.auth.signOut({ scope: 'local' });
           if (signOutResult.error) throw signOutResult.error;
-          if (profileResult.error) throw profileResult.error;
-
-          signinStatus.textContent = accountState === 'pending'
-            ? 'Your account is pending administrator approval.'
-            : accountState === 'blocked'
-              ? 'Your account is blocked. Contact an administrator.'
-              : accountState === 'disapproved'
-                ? 'Your registration was not approved.'
-                : 'Your account profile could not be found. Contact an administrator.';
         }
       }).catch(function (error) {
         console.error('Unable to restore the authentication session.', error);
