@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#04110e" />
+  <meta name="description" content="View your Spotibai order history and receipts." />
+  <title>My Orders | Spotibai Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./store.css" />
+</head>
+<body class="store-page checkout-page">
+  <a class="skip-link" href="#ordersMain">Skip to orders</a>
+  <header class="store-header">
+    <div class="store-header-inner">
+      <a class="store-brand" href="./Store.html" aria-label="Spotibai Store home">
+        <span class="store-brand-mark" aria-hidden="true">S</span>
+        <span>Spotibai <small>STORE</small></span>
+      </a>
+      <nav class="store-nav" aria-label="Main navigation">
+        <a href="./Store.html#catalog">Catalog</a>
+        <a class="store-nav-current" href="./orders.html" aria-current="page">My orders</a>
+      </nav>
+      <div class="store-header-actions">
+        <a class="store-signin" href="./Store.html">Back to Store</a>
+      </div>
+    </div>
+  </header>
+  <main class="store-content-shell" id="ordersMain">
+    <div class="checkout-heading">
+      <p class="store-eyebrow">YOUR ACCOUNT</p>
+      <h1>My orders</h1>
+      <p>Review your order history and open a receipt at any time.</p>
+    </div>
+    <div class="orders-list" id="ordersList">
+      <section class="orders-empty" aria-busy="true">
+        <p class="store-page-status" id="ordersStatus" role="status" aria-live="polite">
+          <span class="loading-indicator" aria-hidden="true"></span> Loading your orders…
+        </p>
+      </section>
+    </div>
+  </main>
+  <footer class="store-footer">
+    <a class="store-brand store-footer-brand" href="./Store.html">
+      <span class="store-brand-mark" aria-hidden="true">S</span>
+      <span>Spotibai <small>STORE</small></span>
+    </a>
+    <span>Order history is visible only to the signed-in customer.</span>
+  </footer>
+  <script type="module" src="./orders.js"></script>
+</body>
+</html>

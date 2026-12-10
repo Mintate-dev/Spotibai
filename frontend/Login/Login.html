@@ -245,11 +245,25 @@
       var recoveryMode = document.documentElement.dataset.authMode === 'recovery';
       var callbackUrl = new URL(window.location.href);
       var confirmationCallback = callbackUrl.searchParams.get('auth') === 'confirmed';
-      var returnToStore = callbackUrl.searchParams.get('returnTo') === 'store';
+      var requestedStoreReturn = callbackUrl.searchParams.get('returnTo');
+      var storeReturnTarget = ['store', 'checkout', 'orders'].indexOf(requestedStoreReturn) >= 0
+        ? requestedStoreReturn
+        : '';
+      var returnToStore = storeReturnTarget === 'store';
       var callbackErrorCode = callbackUrl.searchParams.get('error_code') || '';
       var callbackErrorDescription = callbackUrl.searchParams.get('error_description')
         || callbackUrl.searchParams.get('error') || '';
       var confirmationSessionVerified = false;
+      function storeReturnUrl(target) {
+        if (target === 'checkout') return '../Store/checkout.html';
+        if (target === 'orders') return '../Store/orders.html';
+        return '../Store/Store.html';
+      }
+
+      function loginRedirectUrl() {
+        return storeReturnTarget ? storeReturnUrl(storeReturnTarget) : '../Dashboard/Dashboard.html';
+      }
+
       function confirmationErrorMessage() {
         if (callbackErrorCode === 'otp_expired' || /expired|invalid.*(link|token|otp)|already used/i.test(callbackErrorDescription)) {
           return 'This confirmation link has expired, is invalid, or has already been used. Request a new confirmation email and try again.';
@@ -626,7 +640,11 @@
                   first_name: request.firstName,
                   last_name: request.lastName
                 },
-                emailRedirectTo: new URL('Login.html?mode=signin&auth=confirmed', window.location.href).href
+                emailRedirectTo: new URL(
+                  'Login.html?mode=signin&auth=confirmed'
+                    + (storeReturnTarget ? '&returnTo=' + encodeURIComponent(storeReturnTarget) : ''),
+                  window.location.href
+                ).href
               }
             });
           } else {
@@ -637,6 +655,14 @@
           }
 
           if (result.error) throw result.error;
+          if (mode === 'signin'
+              && result.data.user?.app_metadata?.spotibai_store_customer === true) {
+            var signOutResult = await client.auth.signOut({ scope: 'local' });
+            if (signOutResult.error) throw signOutResult.error;
+            signinStatus.textContent = 'Store customer accounts should sign in through the Spotibai Store.';
+            submitButton.disabled = false;
+            return;
+          }
           if (mode === 'signin') {
             try {
               if (rememberMe.checked) {
@@ -653,7 +679,7 @@
             submitButton.disabled = false;
             return;
           }
-          window.location.assign('../Dashboard/Dashboard.html');
+          window.location.assign(loginRedirectUrl());
         } catch (error) {
           console.error('Supabase authentication failed.', error);
           status.textContent = error && error.message === 'Failed to fetch'
@@ -756,29 +782,41 @@
           confirmationSessionVerified = true;
           var signOutResult = await client.auth.signOut({ scope: 'local' });
           if (signOutResult.error) throw signOutResult.error;
-          if (returnToStore) {
-            window.location.replace('../Store/Store.html?auth=confirmed');
+          if (storeReturnTarget) {
+            window.location.replace(storeReturnUrl(storeReturnTarget) + '?auth=confirmed');
             return;
           }
           signinStatus.textContent = 'Email confirmed successfully. You can now sign in.';
           return;
         }
         if (sessionResult.data.session) {
-          var profileResult = await client.from('profiles')
-            .select('account_status')
-            .eq('id', sessionResult.data.session.user.id)
-            .maybeSingle();
-          if (profileResult.error) throw profileResult.error;
-          if (profileResult.data && profileResult.data.account_status === 'active') {
-            window.location.replace('../Dashboard/Dashboard.html');
-          } else if (profileResult.data) {
-            var accountState = profileResult.data.account_status;
-            signinStatus.textContent = accountState === 'pending'
-              ? 'Your account is pending administrator approval.'
-              : accountState === 'blocked'
-                ? 'Your account is blocked. Contact an administrator.'
-                : 'Your registration was not approved.';
+          var isStoreCustomer = sessionResult.data.session.user.app_metadata?.spotibai_store_customer === true;
+          if (isStoreCustomer) {
+            var storeSignOutResult = await client.auth.signOut({ scope: 'local' });
+            if (storeSignOutResult.error) throw storeSignOutResult.error;
+            signinStatus.textContent = 'Store customer accounts should sign in through the Spotibai Store.';
+            return;
           }
+          if (callbackUrl.searchParams.has('code')) {
+            var profileResult = await client.from('profiles')
+              .select('account_status')
+              .eq('id', sessionResult.data.session.user.id)
+              .maybeSingle();
+            if (profileResult.error) throw profileResult.error;
+            if (profileResult.data && profileResult.data.account_status === 'active') {
+              window.location.replace(loginRedirectUrl());
+            } else if (profileResult.data) {
+              var accountState = profileResult.data.account_status;
+              signinStatus.textContent = accountState === 'pending'
+                ? 'Your account is pending administrator approval.'
+                : accountState === 'blocked'
+                  ? 'Your account is blocked. Contact an administrator.'
+                  : 'Your registration was not approved.';
+            }
+            return;
+          }
+          var signOutResult = await client.auth.signOut({ scope: 'local' });
+          if (signOutResult.error) throw signOutResult.error;
         }
       }).catch(function (error) {
         console.error('Unable to restore the authentication session.', error);

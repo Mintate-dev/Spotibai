@@ -46,9 +46,21 @@ staff-facing management workspace.
   the activity log.
 - **Employee and HR management** — Employee, department, job, and job-history
   records are available, with related employee reports.
-- **Public product catalog** — Visitors can browse, search, and sort products
-  published to the Store and view current catalog prices. A browser-based cart
-  is available for preview; it does not place orders.
+- **Store checkout and order history** — Signed-in customers can review their
+  cart, submit delivery details, select terms already authorized for their ERP
+  customer account, and view printable receipts and order history. Checkout
+  validates current prices and creates the existing ERP sales records
+  atomically. Checkout never creates a payment record; payment entries recorded
+  by authorized staff in the existing ERP Payments module update Store order
+  payment status. Store and Dashboard use the same Supabase Auth project and
+  shared client session. Store registrations receive a linked ERP customer
+  record keyed by Auth user ID. Existing shared accounts must explicitly enroll;
+  enrollment reuses a customer only when the account's own Store order history
+  identifies exactly one active ERP customer. Otherwise it creates a new
+  customer record. Ambiguous history is blocked for administrator review, and
+  customer names are never used to match accounts. Store registration skips
+  confirmation emails, while Homepage registration retains its
+  email-confirmation flow.
 
 ## Technology Stack
 
@@ -58,7 +70,8 @@ staff-facing management workspace.
 - **Supabase Auth** for authentication and account sessions.
 - **Supabase and PostgreSQL** for business records, permissions, and activity
   data.
-- **Supabase Edge Functions** for the administrator invitation flow.
+- **Supabase Edge Functions** for administrator invitations and Store account
+  registration.
 
 ## Development Team
 
@@ -82,12 +95,26 @@ staff-facing management workspace.
 
 ## Project Status
 
-The repository contains working implementations of the authentication flows,
+The repository contains working implementations of authentication, the
 role-aware business workspace, core record-management modules, reports,
-activity feed, and public product catalog. The public Store supports browsing
-and a local cart preview, but online ordering and checkout are not available.
-Spotibai ERP remains under development, and the website's live data features
-depend on the connected Supabase services and database.
+activity feed, public catalog, and Store checkout interface. Store checkout
+uses the existing shared Supabase Auth profile, private order table, and
+checkout RPCs. The checkout migration was applied previously. The additive
+`20261210010000_store_customer_auto_registration.sql` and
+`20261210020000_store_customer_enrollment_recovery.sql` migrations and the
+`20261210110000_store_customer_stamp.sql` migration and the `store-register`
+Edge Function are required for automatic Store customer creation, account
+enrollment, legacy-link recovery, and Store customer audit-stamp handling.
+These changes have not been applied or deployed in this work.
+Deploy `store-register` with the included function configuration and set its
+`ALLOWED_ORIGINS` secret to the production Store origin(s).
+New Store registrations skip email confirmation; Homepage-created accounts
+retain it. Existing shared accounts can explicitly enroll without changing
+their Dashboard roles or permissions. Enrollment recovers an ERP relationship
+only from a unique customer in the account's own Store order history; otherwise
+it creates a new ERP customer. Ambiguous order history requires administrator
+review. Store-specific profile fields do not overwrite Dashboard contact data.
+Store and Dashboard use the same existing Supabase URL and publishable key.
 
 ## Repository Guide
 

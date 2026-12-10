@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#04110e" />
+  <meta name="description" content="Review your Spotibai order and delivery details." />
+  <title>Checkout | Spotibai Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./store.css" />
+</head>
+<body class="store-page checkout-page">
+  <a class="skip-link" href="#checkoutMain">Skip to checkout</a>
+  <header class="store-header">
+    <div class="store-header-inner">
+      <a class="store-brand" href="./Store.html" aria-label="Spotibai Store home">
+        <span class="store-brand-mark" aria-hidden="true">S</span>
+        <span>Spotibai <small>STORE</small></span>
+      </a>
+      <nav class="store-nav" aria-label="Main navigation">
+        <a href="./Store.html#catalog">Catalog</a>
+        <a href="./orders.html">My orders</a>
+      </nav>
+      <div class="store-header-actions">
+        <a class="store-signin" href="./Store.html">Back to Store</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="store-content-shell" id="checkoutMain">
+    <div class="checkout-heading">
+      <p class="store-eyebrow">SECURE ORDER REVIEW</p>
+      <h1 id="pageTitle">Complete your order</h1>
+      <p id="pageIntro">Confirm your contact and delivery details before placing your order.</p>
+    </div>
+    <p class="store-page-status" id="checkoutStatus" role="status" aria-live="polite">
+      <span class="loading-indicator" aria-hidden="true"></span> Loading your order…
+    </p>
+
+    <div class="checkout-layout" id="checkoutContent" hidden>
+      <form class="checkout-form" id="checkoutForm" novalidate>
+        <section class="checkout-card" aria-labelledby="contactHeading">
+          <div class="checkout-section-heading">
+            <span class="checkout-step">01</span>
+            <div><h2 id="contactHeading">Contact information</h2><p>Details are taken from your signed-in account.</p></div>
+          </div>
+          <div class="store-form-grid">
+            <div class="store-form-field">
+              <label for="contactFirstName">First name</label>
+              <input id="contactFirstName" autocomplete="given-name" readonly />
+            </div>
+            <div class="store-form-field">
+              <label for="contactLastName">Last name</label>
+              <input id="contactLastName" autocomplete="family-name" readonly />
+            </div>
+          </div>
+          <div class="store-form-grid">
+            <div class="store-form-field">
+              <label for="contactPhone">Contact number</label>
+              <input id="contactPhone" type="tel" autocomplete="tel" maxlength="40" required />
+            </div>
+            <div class="store-form-field">
+              <label for="deliveryAddress">Address</label>
+              <input id="deliveryAddress" autocomplete="street-address" maxlength="250" required />
+            </div>
+          </div>
+        </section>
+
+        <section class="checkout-card" aria-labelledby="deliveryHeading">
+          <div class="checkout-section-heading">
+            <span class="checkout-step">02</span>
+            <div><h2 id="deliveryHeading">Delivery information</h2><p>Enter the address where your order should be delivered.</p></div>
+          </div>
+          <div class="store-form-grid checkout-three-columns">
+            <div class="store-form-field">
+              <label for="deliveryCity">City</label>
+              <input id="deliveryCity" autocomplete="address-level2" maxlength="100" required />
+            </div>
+            <div class="store-form-field">
+              <label for="deliveryProvince">Province</label>
+              <input id="deliveryProvince" autocomplete="address-level1" maxlength="100" required />
+            </div>
+            <div class="store-form-field">
+              <label for="deliveryPostal">Postal code</label>
+              <input id="deliveryPostal" autocomplete="postal-code" maxlength="20" required />
+            </div>
+          </div>
+          <div class="store-form-field">
+            <label for="deliveryInstructions">Delivery instructions <span>(optional)</span></label>
+            <textarea id="deliveryInstructions" maxlength="500" rows="3"></textarea>
+          </div>
+        </section>
+
+        <section class="checkout-card" aria-labelledby="paymentHeading">
+          <div class="checkout-section-heading">
+            <span class="checkout-step">03</span>
+            <div><h2 id="paymentHeading">Payment terms</h2><p>Select from the terms approved for your ERP customer account.</p></div>
+          </div>
+          <fieldset class="payment-option-group">
+            <legend>Payment option</legend>
+            <div class="payment-options" id="paymentOptions"></div>
+          </fieldset>
+          <p class="payment-explanation" id="paymentExplanation"></p>
+        </section>
+
+        <section class="checkout-card checkout-terms-card" aria-labelledby="termsHeading">
+          <h2 id="termsHeading">Terms and conditions</h2>
+          <p id="termsText"></p>
+          <label class="store-checkbox checkout-terms-check">
+            <input id="termsAccepted" type="checkbox" required />
+            <span>I have reviewed my order and agree to these terms and conditions.</span>
+          </label>
+        </section>
+        <p class="checkout-form-error" id="checkoutError" role="alert" hidden></p>
+        <button class="store-primary-button checkout-submit" id="placeOrderButton" type="submit" disabled>Place order</button>
+      </form>
+
+      <aside class="checkout-card checkout-summary" aria-labelledby="summaryHeading">
+        <div class="checkout-summary-sticky">
+          <div class="checkout-section-heading">
+            <span class="checkout-step">04</span>
+            <div><h2 id="summaryHeading">Order summary</h2><p id="summaryCustomer"></p></div>
+          </div>
+          <div class="checkout-items" id="checkoutItems"></div>
+          <div class="checkout-totals">
+            <div><span>Total quantity</span><strong id="summaryQuantity">0</strong></div>
+            <div class="checkout-total"><span>Order total</span><strong id="summaryTotal">0.00</strong></div>
+          </div>
+          <p class="checkout-price-note">Prices are verified again when you place the order.</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="receipt-panel" id="receiptPanel" aria-live="polite" hidden></section>
+  </main>
+  <footer class="store-footer">
+    <a class="store-brand store-footer-brand" href="./Store.html">
+      <span class="store-brand-mark" aria-hidden="true">S</span>
+      <span>Spotibai <small>STORE</small></span>
+    </a>
+    <span>Orders are recorded securely in the Spotibai business system.</span>
+  </footer>
+  <script type="module" src="./checkout.js"></script>
+</body>
+</html>

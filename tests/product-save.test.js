@@ -22,6 +22,8 @@ const authorizationHelpers = between('function hasProfilePermission(', 'function
   + between('async function verifyProductAuthorization(', 'async function refreshProductPublishingData(');
 const productErrorHelpers = between('function logProductSaveError(', 'async function saveProduct(e)');
 const saveProductSource = between('async function saveProduct(e)', 'async function softDeleteProduct(code)');
+const renderProductsSource = between('function renderProducts() {', 'function updateProductSearch(input)');
+const priceModalSource = between('function showPriceModal()', 'function savePrice(e)');
 const persistSource = between('async function persistDatabaseCollection(', 'function saveDatabaseCollection(');
 const productStampFormatterSource = between('function formatProductStamp(', 'function formatCurrentErpPrice(');
 
@@ -211,6 +213,109 @@ test('editing other fields preserves server-cached visibility when the toggle wa
 
   assert.equal(fixture.saved[0].list[0].storeVisible, true);
   assert.equal(fixture.saved[0].messages.successMessage, 'Product updated successfully.');
+});
+
+test('editing a product keeps its row position by stable product-code ordering', () => {
+  let products = [
+    { prodCode: 'P003', description: 'Third', unit: 'pc', storeVisible: false, isDeleted: false },
+    { prodCode: 'P001', description: 'First', unit: 'pc', storeVisible: false, isDeleted: false },
+    { prodCode: 'P002', description: 'Second', unit: 'pc', storeVisible: false, isDeleted: false }
+  ];
+  const area = { innerHTML: '' };
+  const context = vm.createContext({
+    can: () => false,
+    document: { getElementById: id => id === 'contentArea' ? area : null },
+    escapeDashboardHtml: value => String(value),
+    formatCurrentErpPrice: () => '$1.00',
+    formatProductStamp: value => value,
+    getProductStoreStatus: product => ({
+      filter: product.storeVisible ? 'published' : 'unpublished',
+      label: product.storeVisible ? 'PUBLISHED' : 'UNPUBLISHED',
+      className: product.storeVisible ? 'store-status-published' : 'store-status-unpublished'
+    }),
+    getProducts: () => products,
+    productFilter: 'active',
+    productSearch: '',
+    productStatusFilter: 'all'
+  });
+  vm.runInContext(renderProductsSource, context);
+
+  context.renderProducts();
+  const initialOrder = [...area.innerHTML.matchAll(/<td><strong>(P\d+)<\/strong><\/td>/g)]
+    .map(match => match[1]);
+  products = [
+    { ...products[0], description: 'Renamed third product', storeVisible: true },
+    products[2],
+    products[1]
+  ];
+  context.renderProducts();
+  const editedOrder = [...area.innerHTML.matchAll(/<td><strong>(P\d+)<\/strong><\/td>/g)]
+    .map(match => match[1]);
+
+  assert.deepEqual(initialOrder, ['P001', 'P002', 'P003']);
+  assert.deepEqual(editedOrder, initialOrder);
+});
+
+test('price add and edit forms replace the history panel and return to its selected tab', () => {
+  const activeClasses = new Set(['active']);
+  const formClasses = new Set();
+  const priceHistoryModal = {
+    classList: {
+      add: value => activeClasses.add(value),
+      contains: value => activeClasses.has(value),
+      remove: value => activeClasses.delete(value)
+    }
+  };
+  const priceModal = {
+    classList: {
+      add: value => formClasses.add(value),
+      contains: value => formClasses.has(value),
+      remove: value => formClasses.delete(value)
+    }
+  };
+  const elements = {
+    priceHistModal: priceHistoryModal,
+    priceModal,
+    priceModalTitle: { textContent: '' },
+    priceModalSub: { textContent: '' },
+    priceSaveBtn: { textContent: '' },
+    priceEditKey: { value: '' },
+    priceProdCode: { value: '' },
+    priceEffDate: { value: '', readOnly: false },
+    priceUnitPrice: { value: '' },
+    priceError: { classList: { remove() {} } }
+  };
+  const document = {
+    body: { style: { overflow: '' } },
+    getElementById: id => elements[id]
+  };
+  const context = vm.createContext({
+    can: () => true,
+    document,
+    getPrices: () => [{ prodCode: 'P001', effDate: '2026-01-01', unitPrice: 10, isDeleted: false }],
+    priceKey: price => `${price.prodCode}|${price.effDate}`,
+    priceFilter: 'inactive',
+    returnToPriceHistory: false
+  });
+  vm.runInContext(priceModalSource, context);
+
+  context.openAddPrice('P001');
+  assert.equal(activeClasses.has('active'), false);
+  assert.equal(formClasses.has('active'), true);
+  context.closePriceModal();
+  assert.equal(activeClasses.has('active'), true);
+  assert.equal(formClasses.has('active'), false);
+  assert.equal(document.body.style.overflow, 'hidden');
+  assert.equal(context.priceFilter, 'inactive');
+
+  context.openEditPrice('P001', '2026-01-01');
+  assert.equal(activeClasses.has('active'), false);
+  assert.equal(formClasses.has('active'), true);
+  context.closePriceModal();
+  assert.equal(activeClasses.has('active'), true);
+  assert.equal(formClasses.has('active'), false);
+  assert.equal(document.body.style.overflow, 'hidden');
+  assert.equal(context.priceFilter, 'inactive');
 });
 
 test('product creation honors an explicitly selected Store visibility value', async () => {

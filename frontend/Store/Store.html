@@ -15,20 +15,20 @@
   <a class="skip-link" href="#catalog">Skip to catalog</a>
   <header class="store-header">
     <div class="store-header-inner">
-      <a class="store-brand" href="../Homepage/index.html" aria-label="Spotibai Store home">
+      <a class="store-brand" href="../Homepage/index.html" aria-label="Business workspace">
         <span class="store-brand-mark" aria-hidden="true">S</span>
         <span>Spotibai <small>STORE</small></span>
       </a>
       <nav class="store-nav" aria-label="Main navigation">
         <a class="store-nav-current" href="#catalog" aria-current="page">Catalog</a>
-        <a href="../Homepage/index.html">Business workspace</a>
+        <a href="./orders.html">My orders</a>
       </nav>
       <div class="store-header-actions">
         <button class="store-cart-trigger" id="cartButton" type="button" aria-haspopup="dialog" aria-controls="cartDialog" aria-label="Cart, 0 items">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 1.9-1.4L22 9H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
           <span>Cart</span><span class="cart-count" id="cartCount">0</span>
         </button>
-        <button class="store-signin" id="accountButton" type="button" aria-haspopup="dialog" aria-controls="accountDialog">Sign in</button>
+        <button class="store-signin" id="accountButton" type="button" aria-haspopup="dialog" aria-controls="accountDialog" aria-label="Open your Spotibai account" aria-busy="true" data-auth-pending="true" disabled>Account</button>
       </div>
     </div>
   </header>
@@ -41,7 +41,6 @@
         <p class="store-hero-description">Browse products and current catalog pricing from the Spotibai business system.</p>
         <a class="store-hero-link" href="#catalog">
           Explore the catalog
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7 7 7 7-7"></path></svg>
         </a>
       </div>
       <div class="store-hero-art" aria-hidden="true">
@@ -71,7 +70,6 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
           <span class="visually-hidden">Search products</span>
           <input id="catalogSearch" type="search" placeholder="Search the catalog" autocomplete="off" disabled />
-          <kbd>/</kbd>
         </label>
       </div>
 
@@ -90,7 +88,7 @@
         <span>Loading the latest catalog…</span>
       </div>
       <div class="product-grid" id="productGrid" aria-busy="true"></div>
-      <p class="catalog-footnote">Prices are shown as stored in the catalog; the database does not specify a currency. This catalog does not support online ordering or checkout.</p>
+      <p class="catalog-footnote">Prices are shown as stored in the catalog; the database does not specify a currency. Payment is not collected online.</p>
     </section>
   </main>
 
@@ -131,10 +129,12 @@
         <span>Subtotal</span>
         <strong id="cartSubtotal">0.00</strong>
       </div>
-      <p class="cart-notice" id="cartNotice">Checkout is not available yet. This cart is saved on this browser and does not place an order.</p>
+      <p class="cart-notice" id="cartNotice">Your order will be reviewed before it is submitted. No online payment is collected.</p>
       <div class="cart-dialog-actions">
         <button class="store-text-button" id="clearCartButton" type="button">Clear cart</button>
-        <button class="store-primary-button" id="continueShoppingButton" type="button">Continue shopping</button>
+        <div class="cart-primary-actions">
+          <button class="store-primary-button" id="cartCheckoutButton" type="button" disabled>Proceed to checkout</button>
+        </div>
       </div>
     </div>
   </dialog>
@@ -210,36 +210,201 @@
       <p class="account-switch">Already registered? <button type="button" data-auth-mode="login">Sign in</button></p>
     </div>
 
-    <section class="account-profile-panel" id="storeProfilePanel" hidden>
-      <div class="account-identity">
-        <span class="account-avatar" id="accountAvatar" aria-hidden="true">S</span>
-        <div>
-          <h3 id="accountName"></h3>
-          <p id="accountEmail"></p>
-          <p class="account-role" id="accountRole"></p>
-        </div>
+    <div class="auth-panel" id="storeEnrollmentTypePanel" hidden>
+      <p class="account-intro">Choose the type of Store customer account you want to set up.</p>
+      <div class="store-enrollment-choice-list">
+        <label class="store-enrollment-choice">
+          <input type="radio" name="storeAccountType" value="organization" />
+          <span><strong>Organization</strong><small>Use your organization’s customer name and details.</small></span>
+        </label>
+        <label class="store-enrollment-choice">
+          <input type="radio" name="storeAccountType" value="self" />
+          <span><strong>Self</strong><small>Use your personal name and contact details.</small></span>
+        </label>
       </div>
-      <form id="storeProfileForm" novalidate>
-        <div class="store-form-grid">
+      <button class="store-primary-button" id="continueStoreEnrollmentButton" type="button">Continue</button>
+      <p class="account-status-message" id="storeEnrollmentTypeStatus" role="status" aria-live="polite"></p>
+      <p class="account-switch">Not now? <button type="button" data-auth-mode="profile">Back to account</button></p>
+    </div>
+
+    <div class="auth-panel" id="storeEnrollmentPanel" hidden>
+      <p class="account-intro">Enter the customer details that will appear in the dashboard Customer list.</p>
+      <form id="storeEnrollmentForm" novalidate>
+        <div class="store-form-field" id="enrollmentOrganizationFields" hidden>
+          <label for="enrollmentOrganizationName">Organization name</label>
+          <input id="enrollmentOrganizationName" name="organization_name" type="text" maxlength="20" autocomplete="organization" />
+        </div>
+        <div class="store-form-grid" id="enrollmentSelfFields" hidden>
           <div class="store-form-field">
-            <label for="profileFirstName">First name</label>
-            <input id="profileFirstName" name="first_name" type="text" maxlength="80" required />
+            <label for="enrollmentFirstName">First name</label>
+            <input id="enrollmentFirstName" name="first_name" type="text" autocomplete="given-name" maxlength="80" required />
           </div>
           <div class="store-form-field">
-            <label for="profileLastName">Last name</label>
-            <input id="profileLastName" name="last_name" type="text" maxlength="80" required />
+            <label for="enrollmentLastName">Last name</label>
+            <input id="enrollmentLastName" name="last_name" type="text" autocomplete="family-name" maxlength="80" required />
           </div>
         </div>
         <div class="store-form-field">
-          <label for="profilePhone">Phone</label>
-          <input id="profilePhone" name="phone" type="tel" autocomplete="tel" />
+          <label for="enrollmentPhone">Contact number</label>
+          <input id="enrollmentPhone" name="phone" type="tel" autocomplete="tel" maxlength="40" required />
         </div>
-        <button class="store-primary-button" id="saveProfileButton" type="submit">Save profile</button>
-        <p class="account-status-message" id="storeProfileStatus" role="status" aria-live="polite"></p>
+        <div class="store-form-field">
+          <label for="enrollmentAddress">Address</label>
+          <input id="enrollmentAddress" name="delivery_address" type="text" autocomplete="street-address" maxlength="50" required />
+        </div>
+        <div class="store-form-field">
+          <label id="enrollmentPaymentTermLabel" for="enrollmentPaymentTermTrigger">Payment terms</label>
+          <div class="store-payment-select" id="enrollmentPaymentTermDropdown">
+            <select class="store-payment-select-native" id="enrollmentPaymentTerm" name="payment_term" required aria-hidden="true" tabindex="-1">
+              <option value="" disabled selected>Select payment terms</option>
+              <option value="COD">COD</option>
+              <option value="30D">30 days</option>
+              <option value="45D">45 days</option>
+            </select>
+            <button
+              class="store-payment-select-trigger"
+              id="enrollmentPaymentTermTrigger"
+              type="button"
+              role="combobox"
+              aria-labelledby="enrollmentPaymentTermLabel enrollmentPaymentTermValue"
+              aria-controls="enrollmentPaymentTermMenu"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-required="true"
+            >
+              <span id="enrollmentPaymentTermValue">Select payment terms</span>
+              <svg class="store-payment-select-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M2 2 6 6 10 2"></path></svg>
+            </button>
+            <div class="store-payment-select-menu" id="enrollmentPaymentTermMenu" role="listbox" aria-labelledby="enrollmentPaymentTermLabel" hidden>
+              <button class="store-payment-select-option is-placeholder" type="button" role="option" aria-selected="false" aria-disabled="true" tabindex="-1">Select payment terms</button>
+              <button class="store-payment-select-option" type="button" role="option" data-payment-term="COD" aria-selected="false" tabindex="-1">COD</button>
+              <button class="store-payment-select-option" type="button" role="option" data-payment-term="30D" aria-selected="false" tabindex="-1">30 days</button>
+              <button class="store-payment-select-option" type="button" role="option" data-payment-term="45D" aria-selected="false" tabindex="-1">45 days</button>
+            </div>
+          </div>
+        </div>
+        <button class="store-primary-button" type="submit">Complete</button>
+        <p class="account-status-message" id="storeEnrollmentStatus" role="status" aria-live="polite"></p>
       </form>
-      <div class="account-profile-actions">
-        <a class="store-text-button" id="dashboardLink" href="../Dashboard/Dashboard.html" hidden>Open Dashboard</a>
-        <button class="store-text-button" id="storeLogoutButton" type="button">Sign out</button>
+    </div>
+
+    <section class="account-profile-panel" id="storeProfilePanel" hidden>
+      <div class="account-profile-header">
+        <div class="account-avatar-block">
+          <div class="account-avatar-frame">
+            <span class="account-avatar" id="accountAvatar" aria-hidden="true">S</span>
+            <img class="account-avatar-image" id="accountAvatarImage" alt="" hidden />
+            <button class="account-avatar-remove" id="removeProfilePhotoButton" type="button" aria-label="Remove profile photo" title="Remove profile photo" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"></path></svg>
+            </button>
+          </div>
+          <label class="account-avatar-upload" for="profileAvatarInput">
+            Change photo
+            <input id="profileAvatarInput" type="file" accept="image/png,image/jpeg,image/webp" />
+          </label>
+        </div>
+        <div class="account-identity">
+          <p class="store-eyebrow">YOUR SPOTIBAI ACCOUNT</p>
+          <h3 id="accountName"></h3>
+          <p id="accountEmail"></p>
+        </div>
+      </div>
+
+      <nav class="account-nav" aria-label="Account navigation">
+        <button type="button" data-account-view="profile" aria-controls="accountProfileSection" aria-current="page">Edit profile</button>
+        <button type="button" data-account-view="orders" aria-controls="accountOrdersSection">My orders</button>
+        <button type="button" data-account-view="saved" aria-controls="accountSavedSection">Saved information</button>
+        <button type="button" data-account-view="security" aria-controls="accountSecuritySection">Security</button>
+        <button class="account-sign-out" id="storeLogoutButton" type="button">Sign out</button>
+      </nav>
+
+      <div class="account-sections">
+        <section class="account-section" id="accountProfileSection" data-account-panel="profile">
+          <div class="store-enrollment-notice" id="storeEnrollmentNotice" hidden>
+            <p id="storeEnrollmentNoticeText">Complete Store setup to prepare your account for checkout.</p>
+            <button class="store-primary-button" id="beginStoreEnrollmentButton" type="button">Set up Store account</button>
+          </div>
+          <div class="account-section-heading">
+            <h3>Personal details</h3>
+            <p>Update the contact information used for your Spotibai orders.</p>
+          </div>
+          <form id="storeProfileForm" novalidate>
+            <div class="store-form-grid">
+              <div class="store-form-field">
+                <label for="profileFirstName">First name</label>
+                <input id="profileFirstName" name="first_name" type="text" autocomplete="given-name" maxlength="80" required />
+              </div>
+              <div class="store-form-field">
+                <label for="profileLastName">Last name</label>
+                <input id="profileLastName" name="last_name" type="text" autocomplete="family-name" maxlength="80" required />
+              </div>
+            </div>
+            <div class="account-profile-details-grid">
+              <div class="store-form-field">
+                <label for="profilePhone">Phone number</label>
+                <input id="profilePhone" name="phone" type="tel" autocomplete="tel" maxlength="40" />
+              </div>
+              <div class="store-form-field">
+                <label for="profileDeliveryAddress">Address</label>
+                <input id="profileDeliveryAddress" name="delivery_address" type="text" autocomplete="street-address" maxlength="240" />
+              </div>
+            </div>
+            <button class="store-primary-button account-profile-save" id="saveProfileButton" type="submit">Save changes</button>
+            <p class="account-status-message" id="storeProfileStatus" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="account-section" id="accountOrdersSection" data-account-panel="orders" hidden>
+          <div class="account-section-heading">
+            <h3>My orders</h3>
+            <p>Your recent orders, current statuses, and receipt links.</p>
+          </div>
+          <p class="account-status-message account-section-status" id="accountOrdersStatus" role="status" aria-live="polite">Loading your orders…</p>
+          <div class="account-orders-list" id="accountOrdersList" hidden></div>
+          <a class="store-text-button account-view-all" href="./orders.html">View all orders</a>
+        </section>
+
+        <section class="account-section" id="accountSavedSection" data-account-panel="saved" hidden>
+          <div class="account-section-heading">
+            <h3>Saved information</h3>
+            <p>Contact information saved to your account.</p>
+          </div>
+          <div class="account-info-grid">
+            <article class="account-info-card">
+              <p class="store-eyebrow">CONTACT</p>
+              <h4>Contact information</h4>
+              <dl>
+                <div><dt>Email</dt><dd id="savedAccountEmail"></dd></div>
+                <div><dt>Phone</dt><dd id="savedAccountPhone"></dd></div>
+              </dl>
+            </article>
+          </div>
+          <p class="account-help-text">Update your email and phone number in Edit profile.</p>
+        </section>
+
+        <section class="account-section" id="accountSecuritySection" data-account-panel="security" hidden>
+          <div class="account-section-heading">
+            <h3>Account security</h3>
+            <p>Choose a strong password to help keep your account secure.</p>
+          </div>
+          <form id="storePasswordForm" novalidate>
+            <div class="store-form-field">
+              <label for="currentPassword">Current password</label>
+              <input id="currentPassword" name="current_password" type="password" autocomplete="current-password" required />
+            </div>
+            <div class="store-form-field">
+              <label for="newPassword">New password</label>
+              <input id="newPassword" name="new_password" type="password" autocomplete="new-password" minlength="8" required />
+              <small>Use at least 8 characters, including upper- and lowercase letters and a number or symbol.</small>
+            </div>
+            <div class="store-form-field">
+              <label for="confirmNewPassword">Confirm new password</label>
+              <input id="confirmNewPassword" name="confirm_new_password" type="password" autocomplete="new-password" required />
+            </div>
+            <button class="store-primary-button" id="changePasswordButton" type="submit">Update password</button>
+            <p class="account-status-message" id="storePasswordStatus" role="status" aria-live="polite"></p>
+          </form>
+        </section>
       </div>
     </section>
   </dialog>
