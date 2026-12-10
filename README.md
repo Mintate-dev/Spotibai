@@ -73,6 +73,90 @@ staff-facing management workspace.
 - **Supabase Edge Functions** for administrator invitations and Store account
   registration.
 
+## Installation
+
+### Prerequisites
+
+- Node.js 18 or newer
+- npm
+- A Supabase project
+
+### Setup
+
+1. Clone the repository and open it in a terminal.
+
+   ```powershell
+   git clone https://github.com/Mintate-dev/Spotibai.git
+   cd Spotibai
+   ```
+
+2. Install the project dependencies.
+
+   ```powershell
+   npm ci
+   ```
+
+3. Create a `.env.local` file in the repository root:
+
+   ```env
+   VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+   VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+   ```
+
+   Use the Supabase project URL and publishable key from **Project Settings >
+   API**. Never commit real keys or credentials.
+
+4. Start the local development server.
+
+   ```powershell
+   npm run dev
+   ```
+
+   Open the local address printed by Vite, usually
+   `http://127.0.0.1:5173`.
+
+### Build for Production
+
+```powershell
+npm run build
+npm run preview
+```
+
+The production files are written to `dist/`.
+
+## Testing
+
+Install the Chromium browser used by Playwright once after installing the
+dependencies:
+
+```powershell
+npx playwright install chromium
+```
+
+Run the smoke-test suite:
+
+```powershell
+npm run test:smoke
+```
+
+The Playwright configuration starts Vite on `http://127.0.0.1:4179` and stops
+it after the test run. Without smoke-test credentials, tests that require
+authentication are skipped.
+
+For authenticated smoke tests, use only an isolated Supabase test project. Set
+the following environment variables before running the suite:
+
+```powershell
+$env:SMOKE_TEST_ENVIRONMENT="test"
+$env:SMOKE_TEST_CONFIRMATION="I_VERIFIED_THIS_IS_AN_ISOLATED_TEST_PROJECT"
+$env:SMOKE_TEST_SUPABASE_URL="https://your-test-project-ref.supabase.co"
+$env:SMOKE_TEST_SUPABASE_PUBLISHABLE_KEY="your-test-publishable-key"
+$env:SMOKE_TEST_EMAIL="isolated-test-user@example.com"
+$env:SMOKE_TEST_PASSWORD="isolated-test-password"
+$env:SMOKE_TEST_INVALID_PASSWORD="another-invalid-password"
+npm run test:smoke
+```
+
 ## Development Team
 
 | Team Member | Role |
