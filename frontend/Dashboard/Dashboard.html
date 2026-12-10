@@ -46,6 +46,11 @@
     .store-status-published { border-color: rgb(0 217 155 / 25%); background: rgb(0 115 79 / 28%); color: #85edc3; }
     .store-status-unpublished { border-color: rgb(140 161 151 / 20%); background: rgb(112 132 122 / 12%); color: #b6c5be; }
     .store-status-unavailable { border-color: rgb(245 180 65 / 28%); background: rgb(145 91 15 / 19%); color: #ffd074; }
+    .store-order-payment-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 18px; margin: 0 0 16px; padding: 16px; border: 1px solid rgb(0 217 155 / 24%); border-radius: 12px; background: linear-gradient(145deg, #0b2118, #081811); color: #e6f2ed; }
+    .store-order-payment-summary div { display: grid; gap: 4px; min-width: 0; }
+    .store-order-payment-summary span { color: #9ab8aa; font-size: .72rem; }
+    .store-order-payment-summary strong { color: #eff8f3; font-size: .9rem; overflow-wrap: anywhere; }
+    .store-order-payment-summary p { grid-column: 1 / -1; margin: 2px 0 0; color: #b5c9bf; font-size: .8rem; }
     .product-current-price-unavailable { color: #ffd074 !important; }
     #productModal { padding: 18px; background: rgb(0 6 4 / 78%); backdrop-filter: blur(7px); }
     #productModal .product-editor-modal {
@@ -90,12 +95,6 @@
     #productModal .store-toggle-control input:focus-visible + .store-toggle-track { outline: 3px solid #8af1c6; outline-offset: 4px; }
     #productModal .store-toggle-control input:disabled { cursor: not-allowed; }
     #productModal .store-visibility-copy { margin: 12px 0 0; color: #bbd0c6; font-size: .91rem; line-height: 1.5; }
-    #productModal .product-price-note { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; padding: 13px 15px; border: 1px solid rgb(57 116 93 / 20%); border-radius: 12px; background: rgb(10 31 23 / 74%); }
-    #productModal .product-price-info,
-    #productModal .product-price-warning { display: flex; align-items: flex-start; gap: 9px; color: #d5e9df; font-size: .78rem; line-height: 1.45; }
-    #productModal .product-price-warning { color: #ffd074; }
-    #productModal .product-price-warning[hidden] { display: none; }
-    #productModal .product-price-note svg { width: 17px; height: 17px; flex: 0 0 17px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     #productModal .product-modal-actions { display: flex; gap: 12px; margin-top: 20px; }
     #productModal .product-modal-actions .btn { min-height: 52px; border-radius: 11px; font-size: .95rem; }
     #productModal .product-save-button { flex: 1; border: 1px solid rgb(0 217 155 / 32%); background: linear-gradient(110deg, #00a979, #00bd8d); color: #f3fffa; }
@@ -111,7 +110,6 @@
       #productModal .product-editor-modal { max-height: calc(100dvh - 24px); border-radius: 16px; }
       #productModal .product-editor-header { padding: 20px 20px 14px; }
       #productModal .product-modal-body { padding: 8px 20px 20px; }
-      #productModal .product-price-note { grid-template-columns: 1fr; }
     }
     @media (max-width: 480px) {
       #productModal { padding: 8px; }
@@ -169,7 +167,7 @@
               <input id="dashboardSearch" type="search" placeholder="Search anything..." autocomplete="off" aria-label="Search records" oninput="updateDashboardSearch(this.value)" onkeydown="handleDashboardSearchKey(event)" />
               <div class="search-results" id="dashboardSearchResults" role="listbox" aria-label="Search results"></div>
             </div>
-            <div class="header-popover-wrap">
+            <div class="header-popover-wrap" hidden>
               <button type="button" class="header-icon-button" id="notificationsToggle" aria-label="Notifications" aria-expanded="false" onclick="toggleHeaderPopover('notifications')">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
                 <span class="notification-indicator" aria-hidden="true"></span>
@@ -368,6 +366,14 @@
               <option value="45D">45 days</option>
             </select>
           </div>
+          <div class="form-group" id="storeCustomerLinkGroup" hidden>
+            <label for="storeCustomerAccount">Spotibai Store account</label>
+            <select id="storeCustomerAccount" style="width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:0.95rem;font-family:inherit;">
+              <option value="">No account linked</option>
+            </select>
+            <small id="storeCustomerLinkStatus" style="display:block;margin-top:6px;color:var(--text-muted);">Only an active account selected by a system administrator can place customer orders.</small>
+            <button type="button" class="btn btn-secondary btn-sm" id="saveStoreCustomerLinkButton" onclick="saveStoreCustomerLink()" style="margin-top:9px;">Save account link</button>
+          </div>
           <div style="display:flex;gap:10px;margin-top:8px;">
             <button type="submit" class="btn btn-primary btn-full" id="customerSaveBtn">Save Customer</button>
             <button type="button" class="btn btn-secondary" onclick="closeCustomerModal()" style="min-width:100px;">Cancel</button>
@@ -440,17 +446,6 @@
             <p class="store-visibility-copy" id="productVisibilityCopy">This product is hidden from the official Spotibai Store.</p>
           </section>
 
-          <div class="product-price-note" aria-live="polite">
-            <div class="product-price-info">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5m0-8h.01"></path></svg>
-              <span>Uses latest effective ERP price.</span>
-            </div>
-            <div class="product-price-warning" id="productPriceWarning">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 18H2L12 3Z"></path><path d="M12 9v5m0 3h.01"></path></svg>
-              <span>Only products with a valid current price can appear in the Store.</span>
-            </div>
-          </div>
-
           <div class="product-modal-actions">
             <button type="submit" class="btn btn-primary product-save-button" id="productSaveBtn">Save Product</button>
             <button type="button" class="btn btn-secondary product-cancel-button" id="productCancelBtn" onclick="closeProductModal()">Cancel</button>
@@ -513,7 +508,7 @@
               <tr>
                 <th>Effective Date</th>
                 <th>Unit Price</th>
-                <th>Status</th>
+                <th class="status-column">Status</th>
                 <th>Stamp</th>
                 <th>Actions</th>
               </tr>
@@ -1128,13 +1123,30 @@
         table: 'salesdetail',
         key: ['transNo', 'prodCode'],
         permission: 'sales.detailView',
-        columns: { transno: 'transNo', prodcode: 'prodCode', quantity: 'quantity', is_deleted: 'isDeleted', stamp: 'stamp' }
+        columns: { transno: 'transNo', prodcode: 'prodCode', quantity: 'quantity', unitprice: 'unitPrice', is_deleted: 'isDeleted', stamp: 'stamp' }
       },
       payments: {
         table: 'payment',
         key: ['orNo'],
         permission: 'sales.view',
         columns: { orno: 'orNo', paydate: 'payDate', amount: 'amount', transno: 'transNo', is_deleted: 'isDeleted', stamp: 'stamp' }
+      },
+      storeOrders: {
+        table: 'store_orders',
+        key: ['transNo'],
+        permission: 'sales.view',
+        columns: {
+          transno: 'transNo', user_id: 'userId', custno: 'custNo',
+          order_status: 'orderStatus', payment_term: 'paymentTerm',
+          payment_method: 'paymentMethod', payment_status: 'paymentStatus',
+          contact_name: 'contactName', contact_email: 'contactEmail',
+          contact_phone: 'contactPhone', delivery_address: 'deliveryAddress',
+          city: 'city', province: 'province', postal_code: 'postalCode',
+          delivery_instructions: 'deliveryInstructions', items_snapshot: 'itemsSnapshot',
+          total_quantity: 'totalQuantity', order_total: 'orderTotal',
+          terms_accepted: 'termsAccepted', terms_accepted_at: 'termsAcceptedAt',
+          terms_text: 'termsText', created_at: 'createdAt'
+        }
       }
     };
     const databaseCache = {
@@ -1148,6 +1160,7 @@
       sales: [],
       saleDetails: [],
       payments: [],
+      storeOrders: [],
       activity: []
     };
     const databaseSnapshots = Object.create(null);
@@ -1191,7 +1204,15 @@
       backendStatusTimer = window.setTimeout(() => { status.hidden = true; }, 7000);
     }
 
-    function profileFromDatabase(row) {
+    function clearBackendStatus() {
+      const status = document.getElementById('backendStatus');
+      if (!status) return;
+      window.clearTimeout(backendStatusTimer);
+      status.textContent = '';
+      status.hidden = true;
+    }
+
+    window.profileFromDatabase = function profileFromDatabase(row) {
       return {
         id: row.id,
         email: row.email,
@@ -1203,14 +1224,14 @@
         perms: row.permissions || {},
         avatarPath: row.avatar_path || null
       };
-    }
+    };
 
     async function refreshUserProfiles(client) {
       const { data, error } = await client.from('profiles')
         .select('id,email,first_name,last_name,phone,role,account_status,permissions,avatar_path')
         .order('created_at', { ascending: true });
       if (error) throw error;
-      memoryUsers = data.map(profileFromDatabase);
+      memoryUsers = data.map(window.profileFromDatabase);
     }
 
     function recordFromDatabase(definition, row) {
@@ -1257,6 +1278,7 @@
         case 'sales': _mS.v = records; break;
         case 'saleDetails': _mSD.v = records; break;
         case 'payments': _mP.v = records; break;
+        case 'storeOrders': _mSO.v = records; break;
       }
     }
 
@@ -1305,7 +1327,7 @@
       }
 
       const { data: activity, error: activityError } = await client.from('audit_log')
-        .select('audit_id,table_name,action,record_key,new_values,action_by,action_at')
+        .select('audit_id,table_name,action,record_key,old_values,new_values,action_by,action_at')
         .order('action_at', { ascending: false })
         .limit(50);
       if (activityError) throw activityError;
@@ -1315,7 +1337,7 @@
 
     async function refreshDashboardActivity(client) {
       const { data, error } = await client.from('audit_log')
-        .select('audit_id,table_name,action,record_key,new_values,action_by,action_at')
+        .select('audit_id,table_name,action,record_key,old_values,new_values,action_by,action_at')
         .order('action_at', { ascending: false })
         .limit(50);
       if (error) throw error;
@@ -1672,14 +1694,23 @@
       setTimeout(() => openModal(to), 200);
     }
     let deleteConfirmationResolver = null;
-    function confirmSoftDelete(message) {
+    function confirmDeleteAction({ title, message, confirmLabel }) {
       const modal = document.getElementById('confirmDeleteModal');
+      document.getElementById('confirmDeleteTitle').textContent = title;
       document.getElementById('confirmDeleteMessage').textContent = message;
+      document.getElementById('confirmDeleteButton').textContent = confirmLabel;
       modal.classList.add('active');
       document.body.style.overflow = 'hidden';
       document.getElementById('confirmDeleteButton').focus();
       return new Promise(resolve => {
         deleteConfirmationResolver = resolve;
+      });
+    }
+    function confirmSoftDelete(message) {
+      return confirmDeleteAction({
+        title: 'Mark this record inactive?',
+        message,
+        confirmLabel: 'Mark inactive'
       });
     }
     function resolveDeleteConfirmation(confirmed) {
@@ -1823,6 +1854,17 @@
       }
     }
 
+    function getUserInitials(user) {
+      const firstName = String(user.firstName || '').trim();
+      const lastName = String(user.lastName || '').trim();
+      if (firstName && lastName) return `${firstName[0]}${lastName[0]}`.toUpperCase();
+
+      const fullName = `${firstName} ${lastName}`.trim() || String(user.name || '').trim();
+      const nameParts = fullName.split(/\s+/).filter(Boolean);
+      if (nameParts.length > 1) return `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`.toUpperCase();
+      return (nameParts[0]?.[0] || 'U').toUpperCase();
+    }
+
     function updateUserInfo() {
       if (!currentUser) return;
       const userName = document.getElementById('userName');
@@ -1835,17 +1877,17 @@
       const profileMenuEmail = document.getElementById('profileMenuEmail');
       const profileMenuAvatar = document.getElementById('profileMenuAvatar');
       const manageUsersAction = document.getElementById('manageUsersAction');
-      const firstLetter = (currentUser.firstName || currentUser.name || 'U').charAt(0).toUpperCase();
+      const initials = getUserInitials(currentUser);
 
       if (userName) userName.textContent = currentUser.name;
       if (userRoleLabel) userRoleLabel.textContent = currentUser.role;
-      if (userAvatar) applyAvatar(userAvatar, currentUser.avatarUrl, firstLetter);
+      if (userAvatar) applyAvatar(userAvatar, currentUser.avatarUrl, initials);
       if (profileName) profileName.textContent = currentUser.name || currentUser.firstName || 'User';
       if (profileRole) profileRole.textContent = currentUser.role === 'superadmin' ? 'Super Admin' : currentUser.role === 'admin' ? 'Administrator' : 'User';
-      if (profileAvatar) applyAvatar(profileAvatar, currentUser.avatarUrl, firstLetter);
+      if (profileAvatar) applyAvatar(profileAvatar, currentUser.avatarUrl, initials);
       if (profileMenuName) profileMenuName.textContent = currentUser.name;
       if (profileMenuEmail) profileMenuEmail.textContent = currentUser.email;
-      if (profileMenuAvatar) applyAvatar(profileMenuAvatar, currentUser.avatarUrl, firstLetter);
+      if (profileMenuAvatar) applyAvatar(profileMenuAvatar, currentUser.avatarUrl, initials);
       if (manageUsersAction) manageUsersAction.hidden = currentUser.role === 'user';
     }
 
@@ -1885,8 +1927,12 @@
       document.getElementById('profileHeaderName').textContent = `${(user.firstName || currentUser.firstName || 'User')} ${(user.lastName || '').trim()}`.trim() || 'User';
       document.getElementById('profileHeaderEmail').textContent = user.email || currentUser.email || '';
       document.getElementById('profileHeaderRole').textContent = roleLabel;
-      const firstLetter = ((user.firstName || currentUser.firstName || 'U').charAt(0) || 'U').toUpperCase();
-      applyAvatar(document.getElementById('profileMainAvatar'), currentUser.avatarUrl, firstLetter);
+      const initials = getUserInitials({
+        ...currentUser,
+        firstName: user.firstName || currentUser.firstName,
+        lastName: user.lastName || currentUser.lastName
+      });
+      applyAvatar(document.getElementById('profileMainAvatar'), currentUser.avatarUrl, initials);
       const removeButton = document.getElementById('profileAvatarRemove');
       removeButton.disabled = !currentUser.avatarPath;
       removeButton.title = currentUser.avatarPath ? '' : 'There is no uploaded profile picture to remove.';
@@ -2073,7 +2119,7 @@
         applyAvatar(
           document.getElementById('profileMainAvatar'),
           activeAvatarObjectUrl,
-          (currentUser.firstName || 'U').charAt(0).toUpperCase()
+          getUserInitials(currentUser)
         );
         closeAvatarCrop();
       } catch (error) {
@@ -2254,7 +2300,7 @@
           }
         }
 
-        const refreshedProfile = profileFromDatabase(refreshedProfileRow);
+        const refreshedProfile = window.profileFromDatabase(refreshedProfileRow);
         refreshedProfile.email = verifiedEmail;
         currentUser = {
           ...currentUser,
@@ -2284,7 +2330,7 @@
         document.getElementById('profileEmail').value = currentUser.email;
         document.getElementById('profileHeaderName').textContent = currentUser.name;
         document.getElementById('profileHeaderEmail').textContent = currentUser.email;
-        applyAvatar(document.getElementById('profileMainAvatar'), currentUser.avatarUrl, firstName.charAt(0).toUpperCase());
+        applyAvatar(document.getElementById('profileMainAvatar'), currentUser.avatarUrl, getUserInitials(currentUser));
         renderDashboardHome();
       } catch (error) {
         console.error('Unable to update the authenticated profile.', error);
@@ -2361,7 +2407,7 @@
         }
         profileUpdated = true;
 
-        const refreshedProfile = profileFromDatabase(updatedProfile);
+        const refreshedProfile = window.profileFromDatabase(updatedProfile);
         currentUser = {
           ...currentUser,
           ...refreshedProfile,
@@ -2374,7 +2420,7 @@
         applyAvatar(
           document.getElementById('profileMainAvatar'),
           '',
-          (currentUser.firstName || 'U').charAt(0).toUpperCase()
+          getUserInitials(currentUser)
         );
         renderDashboardHome();
 
@@ -2615,6 +2661,74 @@
     let memoryCustomers = [];
     let customerFilter = 'active'; // 'active' | 'deleted' | 'all'
     let customerSearch = '';
+    let activeStoreCustomerLink = '';
+
+    function canManageStoreCustomerLinks() {
+      return ['admin', 'superadmin'].includes(currentUser?.role);
+    }
+
+    async function prepareStoreCustomerLink(custNo) {
+      const group = document.getElementById('storeCustomerLinkGroup');
+      group.hidden = !canManageStoreCustomerLinks();
+      activeStoreCustomerLink = canManageStoreCustomerLinks() ? custNo : '';
+      if (group.hidden) return;
+
+      const select = document.getElementById('storeCustomerAccount');
+      const status = document.getElementById('storeCustomerLinkStatus');
+      const button = document.getElementById('saveStoreCustomerLinkButton');
+      select.disabled = true;
+      button.disabled = true;
+      select.innerHTML = '<option value="">Loading accounts…</option>';
+      status.textContent = 'Loading account links…';
+      try {
+        const client = await window.spotibaiSupabaseReady;
+        const { data: links, error } = await client.rpc('admin_list_store_customer_links');
+        if (error) throw error;
+        if (activeStoreCustomerLink !== custNo) return;
+
+        const assignedUserId = links.find(link => link.custno === custNo)?.user_id || '';
+        const accounts = getUsers().filter(user => user.status === 'active');
+        const options = ['<option value="">No account linked</option>'];
+        accounts.forEach(user => {
+          const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+          options.push(`<option value="${escapeDashboardHtml(user.id)}">${escapeDashboardHtml(fullName ? `${fullName} — ${user.email}` : user.email)}</option>`);
+        });
+        select.innerHTML = options.join('');
+        select.value = assignedUserId;
+        select.disabled = false;
+        button.disabled = false;
+        status.textContent = 'A customer account can be linked to one ERP customer at a time.';
+      } catch (error) {
+        console.error('Unable to load Store customer account links.', error);
+        select.innerHTML = '<option value="">Account links unavailable</option>';
+        status.textContent = error.message || 'Unable to load Store account links.';
+      }
+    }
+
+    async function saveStoreCustomerLink() {
+      if (!canManageStoreCustomerLinks() || !activeStoreCustomerLink) return;
+      const select = document.getElementById('storeCustomerAccount');
+      const status = document.getElementById('storeCustomerLinkStatus');
+      const button = document.getElementById('saveStoreCustomerLinkButton');
+      button.disabled = true;
+      status.textContent = 'Saving account link…';
+      try {
+        const client = await window.spotibaiSupabaseReady;
+        const { error } = await client.rpc('admin_set_store_customer_link', {
+          p_custno: activeStoreCustomerLink,
+          p_user_id: select.value || null
+        });
+        if (error) throw error;
+        status.textContent = select.value
+          ? 'Store account linked to this ERP customer.'
+          : 'Store account link removed.';
+      } catch (error) {
+        console.error('Unable to save the Store customer account link.', error);
+        status.textContent = error.message || 'Unable to save the Store account link.';
+      } finally {
+        button.disabled = false;
+      }
+    }
 
     function getCustomers() {
       return memoryCustomers;
@@ -2633,6 +2747,28 @@
       hours = hours % 12 || 12;
       const who = (currentUser && currentUser.firstName) ? currentUser.firstName.toLowerCase().replace(/\s+/g, '') : 'user';
       return `${action} ${who} ${date} ${hours}:${mins} ${ampm}`;
+    }
+
+    function rerenderSearchInput(input, render) {
+      const inputId = input.id;
+      const selectionStart = input.selectionStart;
+      const selectionEnd = input.selectionEnd;
+      const selectionDirection = input.selectionDirection;
+      const wasFocused = document.activeElement === input;
+
+      render();
+
+      const updatedInput = document.getElementById(inputId);
+      if (!wasFocused || !updatedInput) return;
+      updatedInput.focus({ preventScroll: true });
+      if (selectionStart !== null && selectionEnd !== null) {
+        updatedInput.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+      }
+    }
+
+    function updateCustomerSearch(input) {
+      customerSearch = input.value;
+      rerenderSearchInput(input, renderCustomers);
     }
 
     function renderCustomers() {
@@ -2676,7 +2812,8 @@
           if (c.isDeleted) {
             if (canRestore) {
               actions = `<button class="btn-edit" onclick='openCustomerDetails(${dashboardActionArgument(c.custNo)})'>View</button>
-                <button class="btn-restore" onclick="restoreCustomer('${c.custNo}')">Restore</button>`;
+                <button class="btn-restore" onclick="restoreCustomer('${c.custNo}')">Restore</button>
+                <button class="btn-del" onclick='permanentlyDeleteCustomer(${dashboardActionArgument(c.custNo)})'>Delete permanently</button>`;
             } else {
               actions = '—';
             }
@@ -2691,10 +2828,10 @@
 
           // Users: no Status or Stamp columns
           const adminCols = canSeeDeleted ? `
-              <td>${c.isDeleted
+              <td class="status-column">${c.isDeleted
                 ? '<span class="badge badge-deleted">Inactive</span>'
                 : '<span class="badge badge-active">Active</span>'}</td>
-              <td><div class="stamp-text">${c.stamp || '—'}</div></td>
+              <td><div class="stamp-text">${formatDashboardStamp(c.stamp)}</div></td>
           ` : '';
 
           rows += `
@@ -2718,7 +2855,7 @@
       ` : '';
 
       const headerCols = canSeeDeleted
-        ? `<th>Cust No</th><th>Customer Name</th><th>Address</th><th>Pay Terms</th><th>Status</th><th>Stamp</th><th>Actions</th>`
+        ? `<th>Cust No</th><th>Customer Name</th><th>Address</th><th>Pay Terms</th><th class="status-column">Status</th><th>Stamp</th><th>Actions</th>`
         : `<th>Cust No</th><th>Customer Name</th><th>Address</th><th>Pay Terms</th><th>Actions</th>`;
 
       area.innerHTML = `
@@ -2726,8 +2863,8 @@
           <h3>Customer Management</h3>
           <div class="toolbar-right">
             ${filterTabs}
-            <input type="text" class="search-input" placeholder="Search customers..." value="${customerSearch}"
-              oninput="customerSearch=this.value; renderCustomers();" />
+            <input type="search" id="customerSearch" class="search-input" placeholder="Search customers..." value="${escapeDashboardHtml(customerSearch)}"
+              oninput="updateCustomerSearch(this)" />
             ${can('customers.add') ? `<button class="btn btn-primary btn-sm" onclick="openAddCustomer()">+ Add Customer</button>` : ''}
           </div>
         </div>
@@ -2757,8 +2894,12 @@
       document.getElementById('custNo').readOnly = false;
       document.getElementById('custName').value = '';
       document.getElementById('custAddress').value = '';
-      document.getElementById('custPayterms').value = '';
+      const paymentTerms = document.getElementById('custPayterms');
+      paymentTerms.value = '';
+      paymentTerms.dispatchEvent(new Event('change', { bubbles: true }));
       document.getElementById('customerError').classList.remove('show');
+      document.getElementById('storeCustomerLinkGroup').hidden = true;
+      activeStoreCustomerLink = '';
       document.getElementById('customerModal').classList.add('active');
       document.body.style.overflow = 'hidden';
     }
@@ -2775,8 +2916,11 @@
       document.getElementById('custNo').readOnly = true;
       document.getElementById('custName').value = c.custName;
       document.getElementById('custAddress').value = c.address;
-      document.getElementById('custPayterms').value = c.payterms;
+      const paymentTerms = document.getElementById('custPayterms');
+      paymentTerms.value = c.payterms;
+      paymentTerms.dispatchEvent(new Event('change', { bubbles: true }));
       document.getElementById('customerError').classList.remove('show');
+      prepareStoreCustomerLink(c.custNo);
       document.getElementById('customerModal').classList.add('active');
       document.body.style.overflow = 'hidden';
     }
@@ -2799,13 +2943,16 @@
               ? getEmployees().find(record => record.empNo === sale.empNo)
               : null;
             const payments = getPayments().filter(payment => payment.transNo === sale.transNo && !payment.isDeleted);
-            const paymentSummary = payments.length
+            const storeOrder = _mSO.v.find(order => order.transNo === sale.transNo);
+            const paymentSummary = storeOrder
+              ? `Store order · ${escapeDashboardHtml(storeOrderPaymentLabel(storeOrder))}`
+              : payments.length
               ? payments.map(payment => `${escapeDashboardHtml(payment.orNo)} · ${escapeDashboardHtml(payment.payDate)} · $${Number(payment.amount || 0).toFixed(2)}`).join('<br>')
               : 'No payments recorded';
             return `<tr>
               <td><strong>${escapeDashboardHtml(sale.transNo)}</strong></td>
               <td>${escapeDashboardHtml(sale.salesDate)}</td>
-              <td>${escapeDashboardHtml(employee ? `${employee.firstName} ${employee.lastName}` : (can('hr.view') ? sale.empNo : '—'))}</td>
+              <td>${escapeDashboardHtml(employee ? `${employee.firstName} ${employee.lastName}` : (can('hr.view') ? (sale.empNo || 'Spotibai Store') : '—'))}</td>
               <td>${paymentSummary}</td>
             </tr>`;
           }).join('')
@@ -2907,34 +3054,91 @@
       renderCustomers();
     }
 
+    async function permanentlyDeleteCustomer(custNo) {
+      if (!can('customers.delete')) return;
+      const customer = getCustomers().find(record => record.custNo === custNo);
+      if (!customer || !customer.isDeleted) return;
+
+      const confirmed = await confirmDeleteAction({
+        title: 'Permanently delete customer?',
+        message: 'This cannot be undone. Customers with sales or Store history cannot be permanently deleted.',
+        confirmLabel: 'Delete permanently'
+      });
+      if (!confirmed) return;
+
+      let client;
+      try {
+        client = await window.spotibaiSupabaseReady;
+        const { error } = await client.rpc('permanently_delete_inactive_customer', {
+          p_custno: custNo
+        });
+        if (error) throw error;
+      } catch (error) {
+        console.error('Unable to permanently delete the inactive customer.', error);
+        showBackendStatus(error.message || 'Unable to permanently delete this customer.', 'error');
+        return;
+      }
+
+      const remainingCustomers = getCustomers().filter(record => record.custNo !== custNo);
+      setDatabaseCache('customers', remainingCustomers);
+      renderCustomers();
+
+      let statusMessage = 'Customer permanently deleted.';
+      let statusTone = 'success';
+      try {
+        await refreshDashboardActivity(client);
+      } catch (error) {
+        console.error('Customer was deleted, but Dashboard activity could not be refreshed.', error);
+        statusMessage = 'Customer deleted, but activity could not be refreshed.';
+        statusTone = 'info';
+      }
+      showBackendStatus(statusMessage, statusTone);
+    }
+
     function escapeDashboardHtml(value) {
       return String(value == null ? '' : value).replace(/[&<>"']/g, character => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       })[character]);
     }
 
+    function formatDashboardStamp(stamp) {
+      const value = String(stamp == null ? '' : stamp)
+        .replace(/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{1,12}/gi, 'system')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return escapeDashboardHtml(value || '—');
+    }
+
     function dashboardActionArgument(value) {
       return escapeDashboardHtml(JSON.stringify(String(value)));
     }
 
-    function getDashboardActivity() {
+    function getDashboardActivity({ todayOnly = false } = {}) {
       const modules = {
-        customer: { page: 'customers', label: 'Customer', name: values => values.custname },
-        product: { page: 'products', label: 'Product', name: values => values.description },
-        pricehist: { page: 'products', label: 'Product price', name: values => values.prodcode },
-        employee: { page: 'hr', label: 'Employee', name: values => `${values.firstname || ''} ${values.lastname || ''}`.trim() },
-        department: { page: 'hr', label: 'Department', name: values => values.deptname },
-        job: { page: 'hr', label: 'Job', name: values => values.jobdesc },
-        jobhistory: { page: 'hr', label: 'Job history', name: values => values.empno },
-        sales: { page: 'sales', label: 'Sales transaction', name: values => values.transno },
-        salesdetail: { page: 'sales', label: 'Sales detail', name: values => `${values.transno || ''} · ${values.prodcode || ''}` },
-        payment: { page: 'sales', label: 'Payment', name: values => values.orno }
+        customer: { page: 'customers', permission: 'customers.view', label: 'Customer', name: values => values.custname },
+        product: { page: 'products', permission: 'products.view', label: 'Product', name: values => values.description },
+        pricehist: { page: 'products', permission: 'products.view', label: 'Product price', name: values => values.prodcode },
+        employee: { page: 'hr', permission: 'hr.view', label: 'Employee', name: values => `${values.firstname || ''} ${values.lastname || ''}`.trim() },
+        department: { page: 'hr', permission: 'hr.view', label: 'Department', name: values => values.deptname },
+        job: { page: 'hr', permission: 'hr.view', label: 'Job', name: values => values.jobdesc },
+        jobhistory: { page: 'hr', permission: 'hr.jhView', label: 'Job history', name: values => values.empno },
+        sales: { page: 'sales', permission: 'sales.view', label: 'Sales transaction', name: values => values.transno },
+        salesdetail: { page: 'sales', permission: 'sales.detailView', label: 'Sales detail', name: values => `${values.transno || ''} · ${values.prodcode || ''}` },
+        payment: { page: 'sales', permission: 'sales.view', label: 'Payment', name: values => values.orno }
       };
+      const today = new Date();
       return databaseCache.activity.flatMap(entry => {
         const module = modules[entry.table_name];
-        if (!module || !canModule(module.page)) return [];
+        if (!module || !can(module.permission)) return [];
+        const date = new Date(entry.action_at);
+        if (!Number.isFinite(date.getTime()) || (todayOnly && date.toDateString() !== today.toDateString())) return [];
         const record = entry.new_values || {};
-        const verb = { ADD: 'Created', EDIT: 'Updated', DELETE: 'Removed', RESTORE: 'Restored' }[entry.action];
+        let verb = { ADD: 'Created', EDIT: 'Updated', DELETE: 'Removed', RESTORE: 'Restored' }[entry.action];
+        if (entry.table_name === 'product' && entry.action === 'EDIT'
+            && entry.old_values && entry.new_values
+            && entry.old_values.store_visible !== entry.new_values.store_visible) {
+          verb = entry.new_values.store_visible ? 'Published' : 'Unpublished';
+        }
         if (!verb) return [];
         const recordName = module.name(record) || entry.record_key || module.label;
         const actor = entry.action_by === currentUser.id ? 'by you' : `by ${findUserById(entry.action_by)?.firstName || 'an administrator'}`;
@@ -2943,9 +3147,55 @@
           action: entry.action.toLowerCase(),
           title: `${verb} ${module.label}`,
           description: `${recordName} · ${actor}`,
-          date: new Date(entry.action_at)
+          date
         }];
       }).sort((a, b) => b.date - a.date);
+    }
+
+    function getTodaysSales(sales, storeOrders = []) {
+      const salesByTransNo = new Map(sales.filter(sale => !sale.isDeleted).map(sale => [sale.transNo, sale]));
+      const storeOrdersByTransNo = new Map(storeOrders.map(order => [order.transNo, order]));
+      const today = new Date();
+      const todayDate = today.toDateString();
+      const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      const todaysSales = new Map();
+      databaseCache.activity.forEach(entry => {
+        if (entry.table_name !== 'sales' || entry.action !== 'ADD') return;
+        const date = new Date(entry.action_at);
+        const transNo = entry.new_values?.transno || entry.record_key;
+        const sale = salesByTransNo.get(transNo);
+        if (sale && Number.isFinite(date.getTime()) && date.toDateString() === todayDate && !todaysSales.has(transNo)) {
+          todaysSales.set(transNo, { sale, date });
+        }
+      });
+
+      salesByTransNo.forEach(sale => {
+        const order = storeOrdersByTransNo.get(sale.transNo);
+        const orderDate = order ? new Date(order.createdAt) : null;
+        const orderWasCreatedToday = orderDate
+          && Number.isFinite(orderDate.getTime())
+          && orderDate.toDateString() === todayDate;
+        const saleDateIsToday = String(sale.salesDate || '').slice(0, 10) === todayKey;
+        if (!orderWasCreatedToday && !saleDateIsToday) return;
+
+        const date = orderWasCreatedToday ? orderDate : new Date(`${todayKey}T12:00:00`);
+        if (!todaysSales.has(sale.transNo)) todaysSales.set(sale.transNo, { sale, date });
+      });
+
+      return [...todaysSales.values()].sort((a, b) => b.date - a.date);
+    }
+
+    let dashboardActivityResetTimer = null;
+    function scheduleDashboardActivityReset() {
+      window.clearTimeout(dashboardActivityResetTimer);
+      if (activePage !== 'dashboard') return;
+      const now = new Date();
+      const nextMidnight = new Date(now);
+      nextMidnight.setHours(24, 0, 0, 0);
+      dashboardActivityResetTimer = window.setTimeout(() => {
+        dashboardActivityResetTimer = null;
+        if (activePage === 'dashboard' && currentUser) renderDashboardHome();
+      }, Math.max(1000, nextMidnight.getTime() - now.getTime() + 25));
     }
 
     function formatActivityDate(date) {
@@ -2985,7 +3235,7 @@
         popover.hidden = false;
         document.getElementById(selectedToggleId).setAttribute('aria-expanded', 'true');
         if (name === 'notifications') {
-          document.getElementById('notificationList').innerHTML = renderActivityItems(getDashboardActivity().slice(0, 3), 'No recent activity to show.');
+          document.getElementById('notificationList').innerHTML = renderActivityItems(getDashboardActivity({ todayOnly: true }).slice(0, 3), 'No recent activity to show.');
         }
       }
     }
@@ -3110,6 +3360,7 @@
     });
 
     function renderDashboardHome() {
+      scheduleDashboardActivityReset();
       const area = document.getElementById('contentArea');
       const customers = getCustomers().filter(record => !record.isDeleted);
       const products = getProducts().filter(record => !record.isDeleted);
@@ -3168,8 +3419,20 @@
         { id: 'sales', label: 'Sales', description: 'Transactions and sales line items.', icon: 'sales' },
         { id: 'reports', label: 'Reports', description: 'View and print business reports.', icon: 'reports' }
       ].filter(module => canModule(module.id));
-      const activity = getDashboardActivity();
+      const activity = getDashboardActivity({ todayOnly: true });
       document.querySelector('.notification-indicator').hidden = activity.length === 0;
+      const recentSales = can('sales.view') ? getTodaysSales(sales, getStoreOrders()) : [];
+      const customerNames = new Map(customers.map(customer => [customer.custNo, customer.custName]));
+      const recentSalesItems = recentSales.slice(0, 4).map(({ sale, date }) => {
+        const customer = can('customers.view') ? customerNames.get(sale.custNo) : '';
+        const description = customer ? `${customer} · ${sale.salesDate}` : sale.salesDate;
+        return {
+          page: 'sales',
+          title: sale.transNo,
+          description,
+          date
+        };
+      });
       const now = new Date();
       const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening';
       area.innerHTML = `
@@ -3198,8 +3461,14 @@
           </article>
 
           <article class="panel dashboard-panel activity-panel">
-            <div class="panel-heading"><h2>Recent Activity</h2><button type="button" class="text-action" onclick="openActivityModal()">View All</button></div>
-            ${renderActivityItems(activity.slice(0, 4), 'No activity recorded yet. Changes will appear here as records are updated.')}
+            <div class="panel-heading">
+              <h2>Recent Sales</h2>
+              ${can('sales.view') ? '<button type="button" class="text-action" onclick="navigateTo(&quot;sales&quot;)">View Sales</button>' : ''}
+            </div>
+            ${can('sales.view') ? `<p class="recent-sales-today">Today · ${recentSales.length} transaction${recentSales.length === 1 ? '' : 's'}</p>` : ''}
+            ${can('sales.view')
+              ? renderActivityItems(recentSalesItems, 'No sales recorded today. New sales will appear here.')
+              : '<div class="dashboard-empty">Sales are not available to your account.</div>'}
           </article>
 
           <article class="panel dashboard-panel overview-panel">
@@ -3224,6 +3493,7 @@
 
     let memoryProducts = [];
     let memoryPrices = [];
+    let returnToPriceHistory = false;
     let productFilter = 'active';
     let productStatusFilter = 'all';
     let productSearch = '';
@@ -3258,6 +3528,9 @@
       const authUser = authData.user;
       if (!authUser || authUser.id !== sessionUserId || authUser.id !== currentUser?.id) {
         throw new Error('Your authenticated account could not be verified. Sign in again and retry.');
+      }
+      if (authUser.app_metadata?.spotibai_store_customer === true) {
+        throw new Error('Store customer accounts cannot access ERP modules.');
       }
 
       const { data: profileRow, error: profileError } = await client.from('profiles')
@@ -3420,7 +3693,7 @@
       const canRestore = can('products.delete');
       const canSeeDeleted = canRestore;
 
-      let list = getProducts();
+      let list = [...getProducts()];
       if (!canSeeDeleted) list = list.filter(p => !p.isDeleted);
       else {
         if (productFilter === 'active') list = list.filter(p => !p.isDeleted);
@@ -3437,6 +3710,11 @@
           String(p.unit || '').toLowerCase().includes(q)
         );
       }
+      list.sort((a, b) => String(a.prodCode || '').localeCompare(
+        String(b.prodCode || ''),
+        undefined,
+        { numeric: true, sensitivity: 'base' }
+      ));
 
       const totalAll = getProducts().length;
       const totalActive = getProducts().filter(p => !p.isDeleted).length;
@@ -3455,7 +3733,8 @@
           let actions = '';
           if (p.isDeleted) {
             actions = canRestore
-              ? `<button class="btn-restore" onclick="restoreProduct('${p.prodCode}')">Restore</button>`
+              ? `<button class="btn-restore" onclick="restoreProduct('${p.prodCode}')">Restore</button>
+                <button class="btn-del" onclick='permanentlyDeleteProduct(${dashboardActionArgument(p.prodCode)})'>Delete permanently</button>`
               : '—';
           } else {
             actions = `
@@ -3465,10 +3744,10 @@
             `;
           }
           const adminCols = canSeeDeleted ? `
-              <td>${p.isDeleted
+              <td class="status-column">${p.isDeleted
                 ? '<span class="badge badge-deleted">Inactive</span>'
                 : '<span class="badge badge-active">Active</span>'}</td>
-              <td><div class="stamp-text">${escapeDashboardHtml(formatProductStamp(p.stamp) || '—')}</div></td>
+              <td><div class="stamp-text">${formatDashboardStamp(formatProductStamp(p.stamp))}</div></td>
           ` : '';
           const storeStatus = getProductStoreStatus(p);
           rows += `
@@ -3498,7 +3777,7 @@
         </div>` : '';
 
       const headerCols = canSeeDeleted
-        ? `<th>Product Code</th><th>Description</th><th>Unit</th><th>Current ERP Price</th><th>Store Status</th><th>Status</th><th>Stamp</th><th>Actions</th>`
+        ? `<th>Product Code</th><th>Description</th><th>Unit</th><th>Current ERP Price</th><th>Store Status</th><th class="status-column">Status</th><th>Stamp</th><th>Actions</th>`
         : `<th>Product Code</th><th>Description</th><th>Unit</th><th>Current ERP Price</th><th>Store Status</th><th>Actions</th>`;
 
       area.innerHTML = `
@@ -3509,7 +3788,7 @@
           <h3>Product Management</h3>
           <div class="toolbar-right">
             ${lifecycleTabs}
-            <input type="search" id="productSearch" class="search-input" placeholder="Search products..." value="${productSearch}" aria-label="Search products by code, description, or unit" oninput="updateProductSearch(this)" />
+            <input type="search" id="productSearch" class="search-input" placeholder="Search products..." value="${escapeDashboardHtml(productSearch)}" aria-label="Search products by code, description, or unit" oninput="updateProductSearch(this)" />
             ${can('products.add') ? `<button type="button" class="btn btn-primary btn-sm" onclick="openAddProduct()">+ Add Product</button>` : ''}
           </div>
         </div>
@@ -3526,13 +3805,7 @@
 
     function updateProductSearch(input) {
       productSearch = input.value;
-      const cursorPosition = input.selectionStart;
-      renderProducts();
-      const nextInput = document.getElementById('productSearch');
-      if (nextInput) {
-        nextInput.focus({ preventScroll: true });
-        nextInput.setSelectionRange(cursorPosition, cursorPosition);
-      }
+      rerenderSearchInput(input, renderProducts);
     }
 
     function setProductFilter(f) {
@@ -3573,6 +3846,16 @@
       const canRestore = can('products.priceDelete');
       const canSeeDeleted = canRestore;
       const prod = getProducts().find(p => p.prodCode === selectedProdCode);
+      const currentPrice = getLatestEffectivePrice(selectedProdCode);
+      const getPriceHistoryStatus = pr => {
+        if (pr.isDeleted) return { label: 'Inactive', className: 'badge-deleted' };
+        const isCurrent = currentPrice
+          && pr.effDate === currentPrice.effDate
+          && priceKey(pr) === priceKey(currentPrice);
+        return isCurrent
+          ? { label: 'Current', className: 'badge-current' }
+          : { label: 'Previous', className: 'badge-previous' };
+      };
 
       let prices = getPrices().filter(pr => pr.prodCode === selectedProdCode);
       if (!canSeeDeleted) prices = prices.filter(pr => !pr.isDeleted);
@@ -3600,10 +3883,11 @@
             if (!pActions.trim()) pActions = '—';
           }
           const adminCols = canSeeDeleted ? `
-              <td>${pr.isDeleted
-                ? '<span class="badge badge-deleted">Inactive</span>'
-                : '<span class="badge badge-active">Active</span>'}</td>
-              <td><div class="stamp-text">${pr.stamp || '—'}</div></td>
+              <td class="status-column">${(() => {
+                const status = getPriceHistoryStatus(pr);
+                return `<span class="badge ${status.className}">${status.label}</span>`;
+              })()}</td>
+              <td><div class="stamp-text">${formatDashboardStamp(pr.stamp)}</div></td>
           ` : '';
           priceRows += `
             <tr class="${pr.isDeleted ? 'deleted-row' : ''}">
@@ -3626,7 +3910,7 @@
       const histTable = document.querySelector('#priceHistModal .data-table thead tr');
       if (histTable) {
         histTable.innerHTML = canSeeDeleted
-          ? `<th>Effective Date</th><th>Unit Price</th><th>Status</th><th>Stamp</th><th>Actions</th>`
+          ? `<th>Effective Date</th><th>Unit Price</th><th class="status-column">Status</th><th>Stamp</th><th>Actions</th>`
           : `<th>Effective Date</th><th>Unit Price</th><th>Actions</th>`;
       }
 
@@ -3639,6 +3923,12 @@
       document.getElementById('priceHistBody').innerHTML = priceRows;
     }
 
+    function setProductUnit(unit) {
+      const select = document.getElementById('prodUnit');
+      select.value = unit || '';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
     // --- Product CRUD ---
     function openAddProduct() {
       if (!can('products.add')) return;
@@ -3649,12 +3939,11 @@
       document.getElementById('prodCode').value = '';
       document.getElementById('prodCode').readOnly = false;
       document.getElementById('prodDesc').value = '';
-      document.getElementById('prodUnit').value = '';
+      setProductUnit('');
       document.getElementById('prodStoreVisible').checked = false;
       productVisibilityTouched = false;
       document.getElementById('productError').classList.remove('show');
       updateProductVisibilityUI();
-      updateProductPriceNotice();
       document.getElementById('productModal').classList.add('active');
       document.body.style.overflow = 'hidden';
       document.getElementById('prodCode').focus();
@@ -3670,12 +3959,11 @@
       document.getElementById('prodCode').value = p.prodCode;
       document.getElementById('prodCode').readOnly = true;
       document.getElementById('prodDesc').value = p.description;
-      document.getElementById('prodUnit').value = p.unit;
+      setProductUnit(p.unit);
       document.getElementById('prodStoreVisible').checked = p.storeVisible === true;
       productVisibilityTouched = false;
       document.getElementById('productError').classList.remove('show');
       updateProductVisibilityUI();
-      updateProductPriceNotice();
       document.getElementById('productModal').classList.add('active');
       document.body.style.overflow = 'hidden';
       document.getElementById('prodDesc').focus();
@@ -3699,14 +3987,6 @@
     function handleProductVisibilityChange() {
       productVisibilityTouched = true;
       updateProductVisibilityUI();
-    }
-
-    function updateProductPriceNotice() {
-      const code = document.getElementById('prodEditCode').value
-        || document.getElementById('prodCode').value.trim();
-      const warning = document.getElementById('productPriceWarning');
-      if (!warning) return;
-      warning.hidden = isValidCurrentPrice(getLatestEffectivePrice(code));
     }
 
     function setProductSavingState(isSaving) {
@@ -3869,8 +4149,55 @@
       saveProducts(list);
       renderProducts();
     }
+    async function permanentlyDeleteProduct(code) {
+      if (!can('products.delete')) return;
+      const product = getProducts().find(record => record.prodCode === code);
+      if (!product || !product.isDeleted) return;
+
+      const confirmed = await confirmDeleteAction({
+        title: 'Permanently delete product?',
+        message: 'This cannot be undone. This permanently removes this product’s historical sale line items and price history, which may change totals on historical ERP sales. Sale/payment records and Store order snapshots will remain.',
+        confirmLabel: 'Delete permanently'
+      });
+      if (!confirmed) return;
+
+      let client;
+      try {
+        client = await window.spotibaiSupabaseReady;
+        const { error } = await client.rpc('permanently_delete_inactive_product', {
+          p_prodcode: code
+        });
+        if (error) throw error;
+      } catch (error) {
+        console.error('Unable to permanently delete the inactive product.', error);
+        window.alert(error.message || 'Unable to permanently delete this product.');
+        return;
+      }
+
+      clearBackendStatus();
+      setDatabaseCache('products', getProducts().filter(record => record.prodCode !== code));
+      setDatabaseCache('prices', getPrices().filter(record => record.prodCode !== code));
+      setDatabaseCache('saleDetails', getSDetails().filter(record => record.prodCode !== code));
+      if (selectedProdCode === code) selectedProdCode = null;
+      renderProducts();
+
+      try {
+        await refreshDashboardActivity(client);
+      } catch (error) {
+        console.error('Product was deleted, but Dashboard activity could not be refreshed.', error);
+        window.alert('Product deleted, but Dashboard activity could not be refreshed.');
+      }
+    }
 
     // --- Price History CRUD ---
+    function showPriceModal() {
+      const historyModal = document.getElementById('priceHistModal');
+      returnToPriceHistory = historyModal.classList.contains('active');
+      if (returnToPriceHistory) historyModal.classList.remove('active');
+      document.getElementById('priceModal').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
     function openAddPrice(prodCode) {
       if (!can('products.priceAdd')) return;
       document.getElementById('priceModalTitle').textContent = 'Add Price';
@@ -3882,8 +4209,7 @@
       document.getElementById('priceEffDate').readOnly = false;
       document.getElementById('priceUnitPrice').value = '';
       document.getElementById('priceError').classList.remove('show');
-      document.getElementById('priceModal').classList.add('active');
-      document.body.style.overflow = 'hidden';
+      showPriceModal();
     }
     function openEditPrice(prodCode, effDate) {
       if (!can('products.priceEdit')) return;
@@ -3898,11 +4224,16 @@
       document.getElementById('priceEffDate').readOnly = true;
       document.getElementById('priceUnitPrice').value = pr.unitPrice;
       document.getElementById('priceError').classList.remove('show');
-      document.getElementById('priceModal').classList.add('active');
-      document.body.style.overflow = 'hidden';
+      showPriceModal();
     }
     function closePriceModal() {
       document.getElementById('priceModal').classList.remove('active');
+      if (returnToPriceHistory) {
+        document.getElementById('priceHistModal').classList.add('active');
+        returnToPriceHistory = false;
+        document.body.style.overflow = 'hidden';
+        return;
+      }
       document.body.style.overflow = '';
     }
     function savePrice(e) {
@@ -3966,8 +4297,11 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeProductModal();
-        closePriceModal();
-        closePriceHistModal();
+        if (document.getElementById('priceModal').classList.contains('active')) {
+          closePriceModal();
+        } else {
+          closePriceHistModal();
+        }
       }
     });
     document.getElementById('productModal').addEventListener('click', (e) => {
@@ -3992,6 +4326,7 @@
     let empFilter = 'active', jobFilter = 'active', deptFilter = 'active', jhFilter = 'active';
     let empSearch = '', jobSearch = '', deptSearch = '';
     let selectedEmpNo = null;
+    let returnToJhList = false;
 
     const _mJ = { v: [] }, _mD = { v: [] }, _mE = { v: [] }, _mH = { v: [] };
     function getJobs() { return _mJ.v; }
@@ -4004,6 +4339,23 @@
     function saveJobHist(l) { saveDatabaseCollection('jobHistory', l); }
 
     function jhKey(h) { return h.empNo + '|' + h.jobCode + '|' + h.effDate; }
+
+    function getJobHistoryAssignmentStatus(history, allHistory) {
+      if (history.isDeleted) return { label: 'Inactive', className: 'badge-deleted' };
+      const currentDate = new Date().toISOString().slice(0, 10);
+      if (history.effDate > currentDate) {
+        return { label: 'Upcoming', className: 'badge-upcoming' };
+      }
+
+      const current = allHistory
+        .filter(item => item.empNo === history.empNo && !item.isDeleted
+          && item.effDate <= currentDate)
+        .sort((a, b) => b.effDate.localeCompare(a.effDate)
+          || a.jobCode.localeCompare(b.jobCode))[0];
+      return current && jhKey(current) === jhKey(history)
+        ? { label: 'Current', className: 'badge-current' }
+        : { label: 'Previous', className: 'badge-previous' };
+    }
 
     function renderHR() {
       const area = document.getElementById('contentArea');
@@ -4019,6 +4371,21 @@
       if (hrTab === 'jobs') { area.innerHTML = tabs + renderJobsTable(); return; }
       if (hrTab === 'departments') { area.innerHTML = tabs + renderDeptsTable(); return; }
       area.innerHTML = tabs + renderEmployeesTable();
+    }
+
+    function updateEmployeeSearch(input) {
+      empSearch = input.value;
+      rerenderSearchInput(input, renderHR);
+    }
+
+    function updateJobSearch(input) {
+      jobSearch = input.value;
+      rerenderSearchInput(input, renderHR);
+    }
+
+    function updateDepartmentSearch(input) {
+      deptSearch = input.value;
+      rerenderSearchInput(input, renderHR);
     }
 
     // ----- EMPLOYEES -----
@@ -4051,8 +4418,8 @@
                    ${can('hr.empDelete') ? `<button class="btn-del" onclick="softDeleteEmp('${e.empNo}')">Delete</button>` : ''}`;
               if (!actions.trim()) actions = '—';
             const adminCols = canSeeDeleted ? `
-              <td>${e.isDeleted ? '<span class="badge badge-deleted">Inactive</span>' : '<span class="badge badge-active">Active</span>'}</td>
-              <td><div class="stamp-text">${e.stamp||'—'}</div></td>` : '';
+              <td class="status-column">${e.isDeleted ? '<span class="badge badge-deleted">Inactive</span>' : '<span class="badge badge-active">Active</span>'}</td>
+              <td><div class="stamp-text">${formatDashboardStamp(e.stamp)}</div></td>` : '';
             return `<tr class="${e.isDeleted?'deleted-row':''}">
               <td><strong>${e.empNo}</strong></td>
               <td>${e.lastName}</td><td>${e.firstName}</td>
@@ -4069,7 +4436,7 @@
         </div>` : '';
 
       const headers = canSeeDeleted
-        ? '<th>Emp No</th><th>Last Name</th><th>First Name</th><th>Gender</th><th>Birth Date</th><th>Hire Date</th><th>Sep Date</th><th>Status</th><th>Stamp</th><th>Actions</th>'
+        ? '<th>Emp No</th><th>Last Name</th><th>First Name</th><th>Gender</th><th>Birth Date</th><th>Hire Date</th><th>Sep Date</th><th class="status-column">Status</th><th>Stamp</th><th>Actions</th>'
         : '<th>Emp No</th><th>Last Name</th><th>First Name</th><th>Gender</th><th>Birth Date</th><th>Hire Date</th><th>Sep Date</th><th>Actions</th>';
 
       // fix colspan - admin has 10 cols
@@ -4081,8 +4448,8 @@
           <h3>Employees</h3>
           <div class="toolbar-right">
             ${filterTabs}
-            <input type="text" class="search-input" placeholder="Search employees..." value="${empSearch}"
-              oninput="empSearch=this.value;renderHR();" />
+            <input type="search" id="employeeSearch" class="search-input" placeholder="Search employees..." value="${escapeDashboardHtml(empSearch)}"
+              oninput="updateEmployeeSearch(this)" />
             ${can('hr.empAdd') ? `<button class="btn btn-primary btn-sm" onclick="openAddEmp()">+ Add Employee</button>` : ''}
           </div>
         </div>
@@ -4133,6 +4500,7 @@
       const birthDate = document.getElementById('empBirth').value;
       const hireDate = document.getElementById('empHire').value;
       const sepDate = document.getElementById('empSep').value;
+      const normalizedSepDate = sepDate || null;
       if (!empNo || empNo.length > 5 || !firstName || firstName.length > 15
           || !lastName || lastName.length > 15 || !['M', 'F'].includes(gender)
           || !birthDate || !hireDate) {
@@ -4143,12 +4511,12 @@
       const list = getEmployees();
       if (editNo) {
         const i = list.findIndex(x => x.empNo === editNo); if (i < 0) return;
-        list[i] = { ...list[i], firstName, lastName, gender, birthDate, hireDate, sepDate, stamp: makeStamp('EDITED') };
+        list[i] = { ...list[i], firstName, lastName, gender, birthDate, hireDate, sepDate: normalizedSepDate, stamp: makeStamp('EDITED') };
       } else {
         if (list.some(x => x.empNo.toLowerCase() === empNo.toLowerCase())) {
           err.textContent = 'Employee No. already exists.'; err.classList.add('show'); return;
         }
-        list.push({ empNo, firstName, lastName, gender, birthDate, hireDate, sepDate, isDeleted: false, stamp: makeStamp('CREATED') });
+        list.push({ empNo, firstName, lastName, gender, birthDate, hireDate, sepDate: normalizedSepDate, isDeleted: false, stamp: makeStamp('CREATED') });
       }
       saveEmployees(list); closeEmpModal(); renderHR();
     }
@@ -4187,8 +4555,8 @@
               : `${can('hr.jobEdit') ? `<button class="btn-edit" onclick="openEditJob('${j.jobCode}')">Edit</button>` : ''}
                  ${can('hr.jobDelete') ? `<button class="btn-del" onclick="softDeleteJob('${j.jobCode}')">Delete</button>` : ''}`;
             if (!actions.trim()) actions = '—';
-            const ac = canSeeDeleted ? `<td>${j.isDeleted?'<span class="badge badge-deleted">Inactive</span>':'<span class="badge badge-active">Active</span>'}</td>
-              <td><div class="stamp-text">${j.stamp||'—'}</div></td>` : '';
+            const ac = canSeeDeleted ? `<td class="status-column">${j.isDeleted?'<span class="badge badge-deleted">Inactive</span>':'<span class="badge badge-active">Active</span>'}</td>
+              <td><div class="stamp-text">${formatDashboardStamp(j.stamp)}</div></td>` : '';
             return `<tr class="${j.isDeleted?'deleted-row':''}"><td><strong>${j.jobCode}</strong></td><td>${j.jobDesc}</td>${ac}<td><div class="action-btns">${actions}</div></td></tr>`;
           }).join('');
       const filterTabs = canSeeDeleted ? `<div class="filter-tabs">
@@ -4196,10 +4564,10 @@
         <button class="filter-tab ${jobFilter==='deleted'?'active':''}" onclick="jobFilter='deleted';renderHR()">Inactive (${tD})</button>
         <button class="filter-tab ${jobFilter==='all'?'active':''}" onclick="jobFilter='all';renderHR()">All (${tAll})</button></div>` : '';
       const headers = canSeeDeleted
-        ? '<th>Job Code</th><th>Description</th><th>Status</th><th>Stamp</th><th>Actions</th>'
+        ? '<th>Job Code</th><th>Description</th><th class="status-column">Status</th><th>Stamp</th><th>Actions</th>'
         : '<th>Job Code</th><th>Description</th><th>Actions</th>';
       return `<div class="module-toolbar"><h3>Jobs</h3><div class="toolbar-right">${filterTabs}
-        <input type="text" class="search-input" placeholder="Search jobs..." value="${jobSearch}" oninput="jobSearch=this.value;renderHR();" />
+        <input type="search" id="jobSearch" class="search-input" placeholder="Search jobs..." value="${escapeDashboardHtml(jobSearch)}" oninput="updateJobSearch(this)" />
         ${can('hr.jobAdd') ? `<button class="btn btn-primary btn-sm" onclick="openAddJob()">+ Add Job</button>` : ''}</div></div>
         <div class="data-table-wrap"><table class="data-table"><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table></div>`;
     }
@@ -4274,8 +4642,8 @@
                  ${can('hr.deptEdit') ? `<button class="btn-edit" onclick="openEditDept('${d.deptCode}')">Edit</button>` : ''}
                  ${can('hr.deptDelete') ? `<button class="btn-del" onclick="softDeleteDept('${d.deptCode}')">Delete</button>` : ''}`;
             if (!actions.trim()) actions = '—';
-            const ac = canSeeDeleted ? `<td>${d.isDeleted?'<span class="badge badge-deleted">Inactive</span>':'<span class="badge badge-active">Active</span>'}</td>
-              <td><div class="stamp-text">${d.stamp||'—'}</div></td>` : '';
+            const ac = canSeeDeleted ? `<td class="status-column">${d.isDeleted?'<span class="badge badge-deleted">Inactive</span>':'<span class="badge badge-active">Active</span>'}</td>
+              <td><div class="stamp-text">${formatDashboardStamp(d.stamp)}</div></td>` : '';
             return `<tr class="${d.isDeleted?'deleted-row':''}"><td><strong>${d.deptCode}</strong></td><td>${d.deptName}</td>${ac}<td><div class="action-btns">${actions}</div></td></tr>`;
           }).join('');
       const filterTabs = canSeeDeleted ? `<div class="filter-tabs">
@@ -4283,10 +4651,10 @@
         <button class="filter-tab ${deptFilter==='deleted'?'active':''}" onclick="deptFilter='deleted';renderHR()">Inactive (${tD})</button>
         <button class="filter-tab ${deptFilter==='all'?'active':''}" onclick="deptFilter='all';renderHR()">All (${tAll})</button></div>` : '';
       const headers = canSeeDeleted
-        ? '<th>Dept Code</th><th>Department Name</th><th>Status</th><th>Stamp</th><th>Actions</th>'
+        ? '<th>Dept Code</th><th>Department Name</th><th class="status-column">Status</th><th>Stamp</th><th>Actions</th>'
         : '<th>Dept Code</th><th>Department Name</th><th>Actions</th>';
       return `<div class="module-toolbar"><h3>Departments</h3><div class="toolbar-right">${filterTabs}
-        <input type="text" class="search-input" placeholder="Search departments..." value="${deptSearch}" oninput="deptSearch=this.value;renderHR();" />
+        <input type="search" id="departmentSearch" class="search-input" placeholder="Search departments..." value="${escapeDashboardHtml(deptSearch)}" oninput="updateDepartmentSearch(this)" />
         ${can('hr.deptAdd') ? `<button class="btn btn-primary btn-sm" onclick="openAddDept()">+ Add Department</button>` : ''}</div></div>
         <div class="data-table-wrap"><table class="data-table"><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table></div>`;
     }
@@ -4388,7 +4756,8 @@
       const canSeeDeleted = can('hr.jhDelete');
       const canRestore = canSeeDeleted;
       const emp = getEmployees().find(e => e.empNo === selectedEmpNo);
-      let list = getJobHist().filter(h => h.empNo === selectedEmpNo);
+      const allHistory = getJobHist();
+      let list = allHistory.filter(h => h.empNo === selectedEmpNo);
       if (!canSeeDeleted) list = list.filter(h => !h.isDeleted);
       else {
         if (jhFilter === 'active') list = list.filter(h => !h.isDeleted);
@@ -4400,28 +4769,29 @@
       const deptName = c => { const d = depts.find(x => x.deptCode === c); return d ? d.deptName : c; };
 
       document.getElementById('jhListHead').innerHTML = canSeeDeleted
-        ? '<th>Eff Date</th><th>Job</th><th>Department</th><th>Salary</th><th>Status</th><th>Stamp</th><th>Actions</th>'
-        : '<th>Eff Date</th><th>Job</th><th>Department</th><th>Salary</th><th>Actions</th>';
+        ? '<th>Eff Date</th><th>Job</th><th>Department</th><th>Salary</th><th>Assignment</th><th>Stamp</th><th>Actions</th>'
+        : '<th>Eff Date</th><th>Job</th><th>Department</th><th>Salary</th><th>Assignment</th><th>Actions</th>';
 
       let rows = list.length === 0
-        ? `<tr><td colspan="${canSeeDeleted?7:5}"><div class="empty-state">No job history.</div></td></tr>`
+        ? `<tr><td colspan="${canSeeDeleted?7:6}"><div class="empty-state">No job history.</div></td></tr>`
         : list.map(h => {
             let actions = h.isDeleted
               ? (canRestore ? `<button class="btn-restore" onclick="restoreJH('${h.empNo}','${h.jobCode}','${h.effDate}')">Restore</button>` : '—')
               : `${can('hr.jhEdit') ? `<button class="btn-edit" onclick="openEditJH('${h.empNo}','${h.jobCode}','${h.effDate}')">Edit</button>` : ''}
                  ${can('hr.jhDelete') ? `<button class="btn-del" onclick="softDeleteJH('${h.empNo}','${h.jobCode}','${h.effDate}')">Delete</button>` : ''}`;
             if (!actions.trim()) actions = '—';
-            const ac = canSeeDeleted ? `<td>${h.isDeleted?'<span class="badge badge-deleted">Inactive</span>':'<span class="badge badge-active">Active</span>'}</td>
-              <td><div class="stamp-text">${h.stamp||'—'}</div></td>` : '';
+            const assignment = getJobHistoryAssignmentStatus(h, allHistory);
+            const stamp = canSeeDeleted ? `<td><div class="stamp-text">${formatDashboardStamp(h.stamp)}</div></td>` : '';
             return `<tr class="${h.isDeleted?'deleted-row':''}">
               <td>${h.effDate}</td><td>${h.jobCode} — ${jobName(h.jobCode)}</td>
               <td>${h.deptCode} — ${deptName(h.deptCode)}</td>
-              <td><strong>$${Number(h.salary).toLocaleString()}</strong></td>${ac}
+              <td><strong>$${Number(h.salary).toLocaleString()}</strong></td>
+              <td><span class="badge ${assignment.className}">${assignment.label}</span></td>${stamp}
               <td><div class="action-btns">${actions}</div></td></tr>`;
           }).join('');
 
       const filterTabs = canSeeDeleted ? `<div class="filter-tabs">
-        <button class="filter-tab ${jhFilter==='active'?'active':''}" onclick="jhFilter='active';renderJhListContent()">Active</button>
+        <button class="filter-tab ${jhFilter==='active'?'active':''}" onclick="jhFilter='active';renderJhListContent()">Assignments</button>
         <button class="filter-tab ${jhFilter==='deleted'?'active':''}" onclick="jhFilter='deleted';renderJhListContent()">Inactive</button>
         <button class="filter-tab ${jhFilter==='all'?'active':''}" onclick="jhFilter='all';renderJhListContent()">All</button></div>` : '';
 
@@ -4436,6 +4806,13 @@
       document.getElementById('jhJobCode').innerHTML = jobs.map(j => `<option value="${j.jobCode}">${j.jobCode} — ${j.jobDesc}</option>`).join('');
       document.getElementById('jhDeptCode').innerHTML = depts.map(d => `<option value="${d.deptCode}">${d.deptCode} — ${d.deptName}</option>`).join('');
     }
+    function showJhFormModal() {
+      const listModal = document.getElementById('jhListModal');
+      returnToJhList = listModal.classList.contains('active');
+      if (returnToJhList) listModal.classList.remove('active');
+      document.getElementById('jhFormModal').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
     function openAddJH(empNo) {
       if (!can('hr.jhAdd')) return;
       fillJhSelects();
@@ -4446,7 +4823,7 @@
       document.getElementById('jhEffDate').value = ''; document.getElementById('jhEffDate').readOnly = false;
       document.getElementById('jhSalary').value = '';
       document.getElementById('jhError').classList.remove('show');
-      document.getElementById('jhFormModal').classList.add('active');
+      showJhFormModal();
     }
     function openEditJH(empNo, jobCode, effDate) {
       if (!can('hr.jhEdit')) return;
@@ -4462,9 +4839,18 @@
       document.getElementById('jhJobCode').value = h.jobCode;
       document.getElementById('jhDeptCode').value = h.deptCode;
       document.getElementById('jhError').classList.remove('show');
-      document.getElementById('jhFormModal').classList.add('active');
+      showJhFormModal();
     }
-    function closeJhFormModal() { document.getElementById('jhFormModal').classList.remove('active'); }
+    function closeJhFormModal() {
+      document.getElementById('jhFormModal').classList.remove('active');
+      if (returnToJhList) {
+        document.getElementById('jhListModal').classList.add('active');
+        returnToJhList = false;
+        document.body.style.overflow = 'hidden';
+      } else if (!document.querySelector('.modal-overlay.active')) {
+        document.body.style.overflow = '';
+      }
+    }
     function saveJobHistory(ev) {
       ev.preventDefault();
       const err = document.getElementById('jhError'); err.classList.remove('show');
@@ -4483,8 +4869,10 @@
         const i = list.findIndex(x => jhKey(x) === editKey); if (i < 0) return;
         list[i] = { ...list[i], salary, jobCode, deptCode, stamp: makeStamp('EDITED') };
       } else {
-        if (list.some(x => x.empNo === empNo && x.jobCode === jobCode && x.effDate === effDate && !x.isDeleted)) {
-          err.textContent = 'This job history entry already exists.'; err.classList.add('show'); return;
+        if (list.some(x => x.empNo === empNo && x.effDate === effDate && !x.isDeleted)) {
+          err.textContent = 'An active job assignment already exists for this effective date.';
+          err.classList.add('show');
+          return;
         }
         list.push({ empNo, jobCode, effDate, salary, deptCode, isDeleted: false, stamp: makeStamp('CREATED') });
       }
@@ -4509,20 +4897,32 @@
     // HR modal close handlers
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        closeEmpModal(); closeJobModal(); closeDeptModal(); closeJhFormModal(); closeJhListModal();
+        const formIsActive = document.getElementById('jhFormModal').classList.contains('active');
+        closeEmpModal(); closeJobModal(); closeDeptModal();
+        if (formIsActive) closeJhFormModal();
+        else { closeJhFormModal(); closeJhListModal(); }
       }
     });
     ['empModal','jobModal','deptModal','jhFormModal','jhListModal'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.addEventListener('click', (e) => { if (e.target === el) el.classList.remove('active'); document.body.style.overflow = ''; });
+      if (el) el.addEventListener('click', (e) => {
+        if (e.target !== el) return;
+        if (id === 'jhFormModal') {
+          closeJhFormModal();
+          return;
+        }
+        el.classList.remove('active');
+        if (!document.querySelector('.modal-overlay.active')) document.body.style.overflow = '';
+      });
     });
 
     // ========== SALES MODULE (SALES + SALESDETAIL) ==========
     const DEFAULT_SALES = [];
     const DEFAULT_SDETAILS = [];
 
-    let _mS = { v: [] }, _mSD = { v: [] }, _mP = { v: [] };
+    let _mS = { v: [] }, _mSD = { v: [] }, _mP = { v: [] }, _mSO = { v: [] };
     let salesFilter = 'active', salesSearch = '', selectedTransNo = null, sdFilter = 'active';
+    let returnToSdList = false;
     let salesTab = 'transactions', paymentFilter = 'active', paymentSearch = '', paymentTransactionFilter = '';
 
     function getSales() { return _mS.v; }
@@ -4531,6 +4931,21 @@
     function saveSDetails(l) { saveDatabaseCollection('saleDetails', l); }
     function getPayments() { return _mP.v; }
     function savePayments(l) { saveDatabaseCollection('payments', l); }
+    function getStoreOrders() { return _mSO.v; }
+    function storeOrderPaymentStatus(order) {
+      return order.paymentStatus === 'awaiting_payment'
+        ? 'Awaiting payment'
+        : order.paymentStatus === 'partially_paid'
+          ? 'Partially paid'
+          : order.paymentStatus === 'paid' ? 'Paid' : 'Unpaid';
+    }
+    function storeOrderPaymentLabel(order) {
+      const method = order.paymentMethod === 'cash_on_delivery'
+        ? 'Cash on delivery'
+        : 'Invoice terms';
+      const status = storeOrderPaymentStatus(order);
+      return `${method} (${order.paymentTerm}) · ${status}`;
+    }
     function sdKey(d) { return d.transNo + '|' + d.prodCode; }
 
     function latestUnitPrice(prodCode, asOfDate) {
@@ -4538,6 +4953,19 @@
       if (asOfDate) prices = prices.filter(p => p.effDate <= asOfDate);
       prices.sort((a, b) => b.effDate.localeCompare(a.effDate));
       return prices.length ? Number(prices[0].unitPrice) : 0;
+    }
+
+    function getSaleTotal(transNo, salesDate) {
+      const storeOrder = getStoreOrders().find(order => order.transNo === transNo);
+      if (storeOrder) return Number(storeOrder.orderTotal);
+      const details = getSDetails().filter(detail => detail.transNo === transNo && !detail.isDeleted);
+      return details.reduce((sum, detail) =>
+        sum + Number(detail.quantity || 0) * Number(detail.unitPrice ?? latestUnitPrice(detail.prodCode, salesDate)), 0);
+    }
+
+    function updateSalesSearch(input) {
+      salesSearch = input.value;
+      rerenderSearchInput(input, renderSales);
     }
 
     function renderSales() {
@@ -4558,45 +4986,65 @@
       }
       if (salesSearch) {
         const q = salesSearch.toLowerCase();
-        list = list.filter(s => s.transNo.toLowerCase().includes(q) || s.custNo.toLowerCase().includes(q) || s.empNo.toLowerCase().includes(q));
+        list = list.filter(s => String(s.transNo || '').toLowerCase().includes(q)
+          || String(s.custNo || '').toLowerCase().includes(q)
+          || String(s.empNo || '').toLowerCase().includes(q));
       }
 
       const customers = getCustomers();
       const employees = getEmployees();
-      const custName = no => { const c = customers.find(x => x.custNo === no); return c ? c.custName : no; };
+      const custName = no => { const c = customers.find(x => x.custNo === no); return c ? c.custName : '—'; };
       const empName = no => { const e = employees.find(x => x.empNo === no); return e ? (e.firstName + ' ' + e.lastName) : no; };
-
-      // Compute line totals for display
-      function saleTotal(transNo, salesDate) {
-        const details = getSDetails().filter(d => d.transNo === transNo && !d.isDeleted);
-        return details.reduce((sum, d) => sum + d.quantity * latestUnitPrice(d.prodCode, salesDate), 0);
-      }
 
       const tA = getSales().filter(s => !s.isDeleted).length;
       const tD = getSales().filter(s => s.isDeleted).length;
       const tAll = getSales().length;
 
-      const colCount = canSeeDeleted ? 8 : 6;
+      const colCount = canSeeDeleted ? 10 : 8;
       let rows = list.length === 0
         ? `<tr><td colspan="${colCount}"><div class="empty-state">No sales found.</div></td></tr>`
         : list.map(s => {
             let actions = s.isDeleted
               ? `${can('sales.view') ? `<button class="btn-edit" onclick='openPaymentsForSale(${dashboardActionArgument(s.transNo)})'>Payments</button>` : ''}
-                ${canRestore ? `<button class="btn-restore" onclick="restoreSale('${s.transNo}')">Restore</button>` : ''}`
+                ${canRestore ? `<button class="btn-restore" onclick="restoreSale('${s.transNo}')">Restore</button>
+                  <button class="btn-del" onclick='permanentlyDeleteSale(${dashboardActionArgument(s.transNo)})'>Delete permanently</button>` : ''}`
               : `${can('sales.view') ? `<button class="btn-edit" onclick='openPaymentsForSale(${dashboardActionArgument(s.transNo)})'>Payments</button>` : ''}
                  ${can('sales.detailView') ? `<button class="btn-edit" onclick="openSalesDetails('${s.transNo}')">Details</button>` : ''}
                  ${can('sales.edit') ? `<button class="btn-edit" onclick="openEditSale('${s.transNo}')">Edit</button>` : ''}
                  ${can('sales.delete') ? `<button class="btn-del" onclick="softDeleteSale('${s.transNo}')">Delete</button>` : ''}`;
             if (!actions.trim()) actions = '—';
             const adminCols = canSeeDeleted ? `
-              <td>${s.isDeleted ? '<span class="badge badge-deleted">Inactive</span>' : '<span class="badge badge-active">Active</span>'}</td>
-              <td><div class="stamp-text">${s.stamp || '—'}</div></td>` : '';
+              <td class="sales-status-cell status-column">${s.isDeleted ? '<span class="badge badge-deleted">Inactive</span>' : '<span class="badge badge-active">Active</span>'}</td>
+              <td><div class="stamp-text">${formatDashboardStamp(s.stamp)}</div></td>` : '';
+            const storeOrder = _mSO.v.find(order => order.transNo === s.transNo);
+            const saleItems = storeOrder
+              ? (storeOrder.itemsSnapshot || []).map(item => ({
+                code: item.product_code,
+                quantity: item.quantity,
+                description: item.description
+              }))
+              : getSDetails()
+              .filter(detail => detail.transNo === s.transNo && !detail.isDeleted)
+              .map(detail => ({ code: detail.prodCode, quantity: detail.quantity }));
+            const itemsSummary = saleItems.map(item =>
+              `<span class="sales-product-item"${item.description ? ` title="${escapeDashboardHtml(item.description)}"` : ''}>
+                <span class="sales-product-code">${escapeDashboardHtml(item.code)}</span>
+                <span class="sales-product-quantity">× ${escapeDashboardHtml(item.quantity)}</span>
+              </span>`
+            ).join('');
+            const paymentSummary = storeOrder
+              ? escapeDashboardHtml(storeOrderPaymentStatus(storeOrder))
+              : getPayments().some(payment => payment.transNo === s.transNo && !payment.isDeleted)
+                ? 'Payment recorded'
+                : 'No payment recorded';
             return `<tr class="${s.isDeleted ? 'deleted-row' : ''}">
               <td><strong>${s.transNo}</strong></td>
               <td>${s.salesDate}</td>
-              <td>${s.custNo} — ${custName(s.custNo)}</td>
-              <td>${s.empNo} — ${empName(s.empNo)}</td>
-              <td><strong>$${saleTotal(s.transNo, s.salesDate).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></td>
+              <td>${escapeDashboardHtml(custName(s.custNo))}</td>
+              <td>${s.empNo ? escapeDashboardHtml(empName(s.empNo)) : (storeOrder ? 'Spotibai Store' : '—')}</td>
+              <td><div class="sales-product-list">${itemsSummary || '<span class="sales-product-empty">No items</span>'}</div></td>
+              <td><strong>$${getSaleTotal(s.transNo, s.salesDate).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></td>
+              <td>${paymentSummary}</td>
               ${adminCols}
               <td><div class="action-btns">${actions}</div></td></tr>`;
           }).join('');
@@ -4609,8 +5057,8 @@
         </div>` : '';
 
       const headers = canSeeDeleted
-        ? '<th>Trans No</th><th>Sales Date</th><th>Customer</th><th>Employee</th><th>Total</th><th>Status</th><th>Stamp</th><th>Actions</th>'
-        : '<th>Trans No</th><th>Sales Date</th><th>Customer</th><th>Employee</th><th>Total</th><th>Actions</th>';
+        ? '<th>TRANS NO</th><th>Sales Date</th><th>Customer</th><th>Employee</th><th>Product</th><th>Total</th><th>Payment</th><th class="sales-status-heading status-column">Status</th><th>Stamp</th><th>Actions</th>'
+        : '<th>TRANS NO</th><th>Sales Date</th><th>Customer</th><th>Employee</th><th>Product</th><th>Total</th><th>Payment</th><th>Actions</th>';
 
       area.innerHTML = `
         <div class="filter-tabs" style="margin-bottom:20px;">
@@ -4621,13 +5069,13 @@
           <h3>Sales Management</h3>
           <div class="toolbar-right">
             ${filterTabs}
-            <input type="text" class="search-input" placeholder="Search sales..." value="${salesSearch}"
-              oninput="salesSearch=this.value;renderSales();" />
+            <input type="search" id="salesSearch" class="search-input" placeholder="Search sales..." value="${escapeDashboardHtml(salesSearch)}"
+              oninput="updateSalesSearch(this)" />
             ${can('sales.add') ? `<button class="btn btn-primary btn-sm" onclick="openAddSale()">+ New Sale</button>` : ''}
           </div>
         </div>
         <div class="data-table-wrap">
-          <table class="data-table">
+          <table class="data-table sales-list-table${canSeeDeleted ? ' sales-list-table-admin' : ''}">
             <thead><tr>${headers}</tr></thead>
             <tbody>${rows}</tbody>
           </table>
@@ -4705,6 +5153,43 @@
       const list = getSales(); const i = list.findIndex(x => x.transNo === transNo); if (i < 0) return;
       list[i].isDeleted = false; list[i].stamp = makeStamp('RESTORED'); saveSales(list); renderSales();
     }
+    async function permanentlyDeleteSale(transNo) {
+      if (!can('sales.delete')) return;
+      const sale = getSales().find(record => record.transNo === transNo);
+      if (!sale || !sale.isDeleted) return;
+
+      const confirmed = await confirmDeleteAction({
+        title: 'Permanently delete sale?',
+        message: 'This cannot be undone. The sale and its line items will be permanently deleted. Sales with payment or Store-order history cannot be permanently deleted.',
+        confirmLabel: 'Delete permanently'
+      });
+      if (!confirmed) return;
+
+      let client;
+      try {
+        client = await window.spotibaiSupabaseReady;
+        const { error } = await client.rpc('permanently_delete_inactive_sale', {
+          p_transno: transNo
+        });
+        if (error) throw error;
+      } catch (error) {
+        console.error('Unable to permanently delete the inactive sale.', error);
+        window.alert(error.message || 'Unable to permanently delete this sale.');
+        return;
+      }
+
+      clearBackendStatus();
+      setDatabaseCache('sales', getSales().filter(record => record.transNo !== transNo));
+      setDatabaseCache('saleDetails', getSDetails().filter(record => record.transNo !== transNo));
+      renderSales();
+
+      try {
+        await refreshDashboardActivity(client);
+      } catch (error) {
+        console.error('Sale was deleted, but Dashboard activity could not be refreshed.', error);
+        window.alert('Sale deleted, but Dashboard activity could not be refreshed.');
+      }
+    }
 
     // --- Sales Details ---
     function openSalesDetails(transNo) {
@@ -4738,14 +5223,14 @@
       const salesDate = sale ? sale.salesDate : '';
 
       document.getElementById('sdListHead').innerHTML = canSeeDeleted
-        ? '<th>Product</th><th>Qty</th><th>Unit Price</th><th>Line Total</th><th>Status</th><th>Stamp</th><th>Actions</th>'
+        ? '<th>Product</th><th>Qty</th><th>Unit Price</th><th>Line Total</th><th class="status-column">Status</th><th>Stamp</th><th>Actions</th>'
         : '<th>Product</th><th>Qty</th><th>Unit Price</th><th>Line Total</th><th>Actions</th>';
 
       let grandTotal = 0;
       let rows = list.length === 0
         ? `<tr><td colspan="${canSeeDeleted?7:5}"><div class="empty-state">No line items.</div></td></tr>`
         : list.map(d => {
-            const up = latestUnitPrice(d.prodCode, salesDate);
+            const up = Number(d.unitPrice ?? latestUnitPrice(d.prodCode, salesDate));
             const line = d.quantity * up;
             if (!d.isDeleted) grandTotal += line;
             let actions = d.isDeleted
@@ -4753,8 +5238,8 @@
               : `${can('sales.detailEdit') ? `<button class="btn-edit" onclick="openEditSD('${d.transNo}','${d.prodCode}')">Edit</button>` : ''}
                  ${can('sales.detailDelete') ? `<button class="btn-del" onclick="softDeleteSD('${d.transNo}','${d.prodCode}')">Delete</button>` : ''}`;
             if (!actions.trim()) actions = '—';
-            const ac = canSeeDeleted ? `<td>${d.isDeleted?'<span class="badge badge-deleted">Inactive</span>':'<span class="badge badge-active">Active</span>'}</td>
-              <td><div class="stamp-text">${d.stamp||'—'}</div></td>` : '';
+            const ac = canSeeDeleted ? `<td class="status-column">${d.isDeleted?'<span class="badge badge-deleted">Inactive</span>':'<span class="badge badge-active">Active</span>'}</td>
+              <td><div class="stamp-text">${formatDashboardStamp(d.stamp)}</div></td>` : '';
             return `<tr class="${d.isDeleted?'deleted-row':''}">
               <td><strong>${d.prodCode}</strong> — ${prodName(d.prodCode)}</td>
               <td>${d.quantity}</td>
@@ -4787,6 +5272,13 @@
         ? `Current unit price as of sale date: $${up.toFixed(2)}`
         : '';
     }
+    function showSdFormModal() {
+      const listModal = document.getElementById('sdListModal');
+      returnToSdList = listModal.classList.contains('active');
+      if (returnToSdList) listModal.classList.remove('active');
+      document.getElementById('sdFormModal').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
     function openAddSD(transNo) {
       if (!can('sales.detailAdd')) return;
       fillSdProductSelect();
@@ -4798,7 +5290,7 @@
       document.getElementById('sdQty').value = 1;
       document.getElementById('sdError').classList.remove('show');
       updateSdPriceHint();
-      document.getElementById('sdFormModal').classList.add('active');
+      showSdFormModal();
     }
     function openEditSD(transNo, prodCode) {
       if (!can('sales.detailEdit')) return;
@@ -4814,9 +5306,18 @@
       document.getElementById('sdQty').value = d.quantity;
       document.getElementById('sdError').classList.remove('show');
       updateSdPriceHint();
-      document.getElementById('sdFormModal').classList.add('active');
+      showSdFormModal();
     }
-    function closeSdFormModal() { document.getElementById('sdFormModal').classList.remove('active'); }
+    function closeSdFormModal() {
+      document.getElementById('sdFormModal').classList.remove('active');
+      if (returnToSdList) {
+        document.getElementById('sdListModal').classList.add('active');
+        returnToSdList = false;
+        document.body.style.overflow = 'hidden';
+      } else if (!document.querySelector('.modal-overlay.active')) {
+        document.body.style.overflow = '';
+      }
+    }
     function saveSalesDetail(ev) {
       ev.preventDefault();
       const err = document.getElementById('sdError'); err.classList.remove('show');
@@ -4858,12 +5359,28 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        closeSalesModal(); closePaymentModal(); closeSdFormModal(); closeSdListModal();
+        const salesModals = ['salesModal', 'paymentModal', 'sdFormModal', 'sdListModal'];
+        if (!salesModals.some(id => document.getElementById(id).classList.contains('active'))) return;
+        closeSalesModal();
+        closePaymentModal();
+        if (document.getElementById('sdFormModal').classList.contains('active')) {
+          closeSdFormModal();
+        } else {
+          closeSdListModal();
+        }
       }
     });
     ['salesModal','paymentModal','sdFormModal','sdListModal'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.addEventListener('click', (e) => { if (e.target === el) { el.classList.remove('active'); document.body.style.overflow = ''; } });
+      if (el) el.addEventListener('click', (e) => {
+        if (e.target !== el) return;
+        if (id === 'sdFormModal') {
+          closeSdFormModal();
+          return;
+        }
+        el.classList.remove('active');
+        document.body.style.overflow = '';
+      });
     });
 
     // ========== REPORTS MODULE ==========
@@ -4874,7 +5391,10 @@
     let rptEmpNo = '';
 
     function saleLineAmount(transNo, prodCode, quantity, salesDate) {
-      return quantity * latestUnitPrice(prodCode, salesDate);
+      const detail = getSDetails().find(record =>
+        record.transNo === transNo && record.prodCode === prodCode && !record.isDeleted
+      );
+      return quantity * Number(detail?.unitPrice ?? latestUnitPrice(prodCode, salesDate));
     }
 
     function getActiveSalesInRange(from, to) {
@@ -4981,17 +5501,17 @@
           map[s.custNo] = (map[s.custNo] || 0) + amt;
         });
       });
-      const customers = getCustomers();
-      let rows = Object.entries(map)
-        .map(([custNo, total]) => {
-          const c = customers.find(x => x.custNo === custNo);
-          return { custNo, name: c ? c.custName : custNo, total };
-        })
-        .sort((a, b) => b.total - a.total)
-        .slice(0, rptTopN);
+      const rows = getCustomers()
+        .filter(customer => !customer.isDeleted)
+        .map(customer => ({
+          custNo: customer.custNo,
+          name: customer.custName,
+          total: map[customer.custNo] || 0
+        }))
+        .sort((a, b) => b.total - a.total);
 
       const tableRows = rows.length === 0
-        ? '<tr><td colspan="4"><div class="empty-state">No sales data for this period.</div></td></tr>'
+        ? '<tr><td colspan="4"><div class="empty-state">No customers found.</div></td></tr>'
         : rows.map((r, i) => `<tr>
             <td>${i + 1}</td>
             <td><strong>${r.custNo}</strong></td>
@@ -5000,8 +5520,8 @@
           </tr>`).join('');
 
       return `
-        <div class="module-toolbar"><h3>Top Customers by Sales</h3></div>
-        ${reportDateFilters(true)}
+        <div class="module-toolbar"><h3>All Customers by Sales</h3></div>
+        ${reportDateFilters(false)}
         <div class="data-table-wrap">
           <table class="data-table">
             <thead><tr><th>Rank</th><th>Cust No</th><th>Customer Name</th><th>Total Sales</th></tr></thead>
@@ -5115,7 +5635,7 @@
             <td>${e.lastName}</td><td>${e.firstName}</td>
             <td>${e.gender}</td><td>${e.birthDate}</td><td>${e.hireDate}</td>
             <td>${e.sepDate || '—'}</td>
-            <td>${e.sepDate
+            <td class="status-column">${e.sepDate
               ? '<span class="badge badge-deleted">Separated</span>'
               : '<span class="badge badge-active">Active</span>'}</td>
           </tr>`).join('');
@@ -5127,7 +5647,7 @@
         </div>
         <div class="data-table-wrap">
           <table class="data-table">
-            <thead><tr><th>Emp No</th><th>Last Name</th><th>First Name</th><th>Gender</th><th>Birth Date</th><th>Hire Date</th><th>Sep Date</th><th>Status</th></tr></thead>
+            <thead><tr><th>Emp No</th><th>Last Name</th><th>First Name</th><th>Gender</th><th>Birth Date</th><th>Hire Date</th><th>Sep Date</th><th class="status-column">Status</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>`;
@@ -5263,12 +5783,9 @@
       return currentUser.role === 'admin' && user.role === 'user';
     }
 
-    function updateUserSearch(value) {
-      userSearch = value;
-      renderUserManagement();
-      const input = document.getElementById('userSearch');
-      input.focus();
-      input.setSelectionRange(userSearch.length, userSearch.length);
+    function updateUserSearch(input) {
+      userSearch = input.value;
+      rerenderSearchInput(input, renderUserManagement);
     }
 
     function renderUserManagement() {
@@ -5328,7 +5845,7 @@
               <td><strong>${u.firstName} ${u.lastName || ''}</strong></td>
               <td>${u.email}</td>
               <td><span class="role-badge role-${u.role}" style="font-size:0.75rem;">${u.role}</span></td>
-              <td>${statusBadge(u.status || 'active')}</td>
+              <td class="status-column">${statusBadge(u.status || 'active')}</td>
               <td><div class="action-btns">${actions}</div></td>
             </tr>`;
           }).join('');
@@ -5337,7 +5854,7 @@
         <div class="module-toolbar">
           <h3>User Management</h3>
           <div class="toolbar-right">
-            <input class="search-input" id="userSearch" type="search" placeholder="Search users..." value="${escapeDashboardHtml(userSearch)}" oninput="updateUserSearch(this.value)" />
+            <input class="search-input" id="userSearch" type="search" placeholder="Search users..." value="${escapeDashboardHtml(userSearch)}" oninput="updateUserSearch(this)" />
             <button class="btn btn-primary btn-sm" onclick="openAddUmUser()">+ Add User</button>
           </div>
         </div>
@@ -5349,7 +5866,7 @@
         <div class="data-table-wrap">
           <table class="data-table user-management-table">
             <thead>
-              <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr>
+              <tr><th>Name</th><th>Email</th><th>Role</th><th class="status-column">Status</th><th>Actions</th></tr>
             </thead>
             <tbody>${rows}</tbody>
           </table>
@@ -5658,9 +6175,42 @@
       renderPayments();
     }
 
+    function updatePaymentSearch(input) {
+      paymentSearch = input.value;
+      rerenderSearchInput(input, renderPayments);
+    }
+
     function renderPayments() {
       const area = document.getElementById('contentArea');
       const canSeeDeleted = can('sales.delete');
+      const selectedSale = paymentTransactionFilter
+        ? getSales().find(sale => sale.transNo === paymentTransactionFilter)
+        : null;
+      const selectedStoreOrder = selectedSale
+        ? getStoreOrders().find(order => order.transNo === selectedSale.transNo)
+        : null;
+      const selectedSalePayments = selectedSale
+        ? getPayments().filter(payment => payment.transNo === selectedSale.transNo && !payment.isDeleted)
+        : [];
+      const selectedSaleTotal = selectedSale
+        ? getSaleTotal(selectedSale.transNo, selectedSale.salesDate)
+        : 0;
+      const selectedSalePaidAmount = selectedSalePayments.reduce(
+        (total, payment) => total + Number(payment.amount || 0),
+        0
+      );
+      const selectedSalePaymentStatus = selectedStoreOrder
+        ? storeOrderPaymentLabel(selectedStoreOrder)
+        : !selectedSalePayments.length
+          ? 'No payment recorded'
+          : selectedSaleTotal > 0 && selectedSalePaidAmount >= selectedSaleTotal
+            ? 'Paid'
+            : selectedSaleTotal > 0 && selectedSalePaidAmount > 0
+              ? 'Partially paid'
+              : 'Payment recorded';
+      const selectedCustomerName = selectedSale && can('customers.view')
+        ? getCustomers().find(customer => customer.custNo === selectedSale.custNo)?.custName || '—'
+        : '—';
       let list = getPayments();
       if (!canSeeDeleted) list = list.filter(payment => !payment.isDeleted);
       else if (paymentFilter === 'active') list = list.filter(payment => !payment.isDeleted);
@@ -5680,6 +6230,9 @@
       const total = getPayments().length;
       const active = getPayments().filter(payment => !payment.isDeleted).length;
       const deleted = getPayments().filter(payment => payment.isDeleted).length;
+      const emptyMessage = selectedSale
+        ? `No payment has been recorded for transaction ${selectedSale.transNo} yet.`
+        : 'No payments found.';
       const rows = list.length
         ? list.map(payment => {
             const sale = getSales().find(record => record.transNo === payment.transNo);
@@ -5696,11 +6249,11 @@
               <td>${escapeDashboardHtml(payment.payDate)}</td>
               <td>$${Number(payment.amount || 0).toFixed(2)}</td>
               <td>${transaction}</td>
-              ${canSeeDeleted ? `<td>${payment.isDeleted ? '<span class="badge badge-deleted">Inactive</span>' : '<span class="badge badge-active">Active</span>'}</td><td><div class="stamp-text">${escapeDashboardHtml(payment.stamp || '—')}</div></td>` : ''}
+              ${canSeeDeleted ? `<td class="status-column">${payment.isDeleted ? '<span class="badge badge-deleted">Inactive</span>' : '<span class="badge badge-active">Active</span>'}</td><td><div class="stamp-text">${formatDashboardStamp(payment.stamp)}</div></td>` : ''}
               <td><div class="action-btns">${actions || '—'}</div></td>
             </tr>`;
           }).join('')
-        : `<tr><td colspan="${canSeeDeleted ? 7 : 5}"><div class="empty-state">No payments found.</div></td></tr>`;
+        : `<tr><td colspan="${canSeeDeleted ? 7 : 5}"><div class="empty-state">${escapeDashboardHtml(emptyMessage)}</div></td></tr>`;
 
       const filters = canSeeDeleted ? `<div class="filter-tabs">
         <button class="filter-tab ${paymentFilter === 'active' ? 'active' : ''}" onclick="paymentFilter='active';renderPayments()">Active (${active})</button>
@@ -5708,7 +6261,7 @@
         <button class="filter-tab ${paymentFilter === 'all' ? 'active' : ''}" onclick="paymentFilter='all';renderPayments()">All (${total})</button>
       </div>` : '';
       const headers = canSeeDeleted
-        ? '<th>Receipt No.</th><th>Payment Date</th><th>Amount</th><th>Sales Transaction / Customer</th><th>Status</th><th>Stamp</th><th>Actions</th>'
+        ? '<th>Receipt No.</th><th>Payment Date</th><th>Amount</th><th>Sales Transaction / Customer</th><th class="status-column">Status</th><th>Stamp</th><th>Actions</th>'
         : '<th>Receipt No.</th><th>Payment Date</th><th>Amount</th><th>Sales Transaction / Customer</th><th>Actions</th>';
       const transactionFilter = paymentTransactionFilter
         ? `<button type="button" class="btn btn-secondary btn-sm" onclick="paymentTransactionFilter='';renderPayments()">Clear transaction filter (${escapeDashboardHtml(paymentTransactionFilter)})</button>`
@@ -5724,11 +6277,21 @@
           <div class="toolbar-right">
             ${filters}
             ${transactionFilter}
-            <input type="text" class="search-input" placeholder="Search payments..." value="${escapeDashboardHtml(paymentSearch)}"
-              oninput="paymentSearch=this.value;renderPayments();" />
+            <input type="search" id="paymentSearch" class="search-input" placeholder="Search payments..." value="${escapeDashboardHtml(paymentSearch)}"
+              oninput="updatePaymentSearch(this)" />
             ${can('sales.add') ? '<button class="btn btn-primary btn-sm" onclick="openAddPayment()">+ Add Payment</button>' : ''}
           </div>
         </div>
+        ${selectedSale ? `
+          <section class="store-order-payment-summary" aria-label="${selectedStoreOrder ? 'Store order receipt and payment status' : 'Sale and payment status'}">
+            <div><span>${selectedStoreOrder ? 'Store order receipt' : 'Sales transaction'}</span><strong>${escapeDashboardHtml(selectedSale.transNo)}</strong></div>
+            <div><span>Sales date</span><strong>${escapeDashboardHtml(selectedSale.salesDate || '—')}</strong></div>
+            <div><span>Customer</span><strong>${escapeDashboardHtml(selectedCustomerName)}</strong></div>
+            <div><span>${selectedStoreOrder ? 'Order total' : 'Sale total'}</span><strong>$${selectedSaleTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></div>
+            <div><span>Payment status</span><strong>${escapeDashboardHtml(selectedSalePaymentStatus)}</strong></div>
+            <p>${selectedSalePayments.length ? 'Payment receipts for this transaction are listed below.' : 'No payment receipt number exists until a payment is recorded.'}</p>
+          </section>
+        ` : ''}
         <div class="data-table-wrap"><table class="data-table">
           <thead><tr>${headers}</tr></thead><tbody>${rows}</tbody>
         </table></div>`;
@@ -5879,6 +6442,11 @@
         if (!authUser || authUser.id !== sessionData.session.user.id) {
           throw new Error('Your authenticated user could not be verified. Sign in again.');
         }
+        if (authUser.app_metadata?.spotibai_store_customer === true) {
+          await client.auth.signOut({ scope: 'local' });
+          redirectToLogin('Store customer accounts should sign in through the Spotibai Store.');
+          return;
+        }
 
         const profileLookupId = sessionData.session.user.id;
         const profileSchema = 'public';
@@ -5925,7 +6493,7 @@
           return;
         }
 
-        const profile = profileFromDatabase(profileRow);
+        const profile = window.profileFromDatabase(profileRow);
         profile.email = authUser.email || profile.email;
         currentUser = {
           ...profile,
@@ -6170,12 +6738,17 @@
         });
       })).observe(document.body, { childList: true, subtree: true });
       document.addEventListener('click', event => {
-        if (!event.target.closest('.dashboard-select-wrap')) closeOtherDropdowns(null);
+        if (!event.target.closest('.dashboard-select-wrap, .dashboard-select-menu')) {
+          closeOtherDropdowns(null);
+        }
       });
       document.addEventListener('keydown', event => {
         if (event.key === 'Escape') closeOtherDropdowns(null);
       });
-      document.addEventListener('scroll', () => closeOtherDropdowns(null), true);
+      document.addEventListener('scroll', event => {
+        if (event.target instanceof Element && event.target.closest('.dashboard-select-menu')) return;
+        closeOtherDropdowns(null);
+      }, true);
     })();
   </script>
   <script>
