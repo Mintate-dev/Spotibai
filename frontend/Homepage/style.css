@@ -1408,10 +1408,18 @@ body.dashboard-page .data-table td.status-column {
   white-space: nowrap;
 }
 #dashboard:not(.dashboard-home-active) .action-btns {
-  width: min(100%, 170px);
-  max-width: 170px;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  width: max-content;
+  max-width: none;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+#dashboard:not(.dashboard-home-active) td:has(> .action-btns) {
+  width: 1%;
+  min-width: 190px;
+  white-space: nowrap;
+}
+#dashboard:not(.dashboard-home-active) .action-btns button {
+  flex: 0 0 auto;
 }
 #dashboard:not(.dashboard-home-active) .user-management-table {
   min-width: 900px;
