@@ -1,31 +1,30 @@
 # S3-DEV-01 — Department list and CRUD
 
 ## Description
-Implement department management with listing, creation, viewing, editing, and deletion functionality.
+Implement department management with complete CRUD functionality.
 
 ## Requirements
-- Display all department records in a list or table.
-- Provide functionality to create departments.
-- Allow users to view department details.
-- Allow authorized users to edit department information.
-- Allow authorized users to delete departments.
-- Validate required department fields.
+- Display all department records.
+- Add new departments.
+- View department details.
+- Edit existing department information.
+- Delete department records.
+- Validate required fields.
 - Prevent duplicate department records where applicable.
-- Display appropriate success and error messages.
-- Enforce permission checks on the server side.
-- Follow the existing project's UI and coding conventions.
+- Display success and error messages.
+- Enforce server-side permission checks.
+- Follow existing project conventions.
 
 ## Testing Checklist
 - [ ] Department list displays correctly.
-- [ ] Users can create departments.
-- [ ] Users can view department details.
-- [ ] Users can edit department information.
-- [ ] Users can delete departments.
-- [ ] Required fields are validated.
-- [ ] Duplicate departments are handled correctly.
-- [ ] Unauthorized users cannot perform restricted actions.
-- [ ] Server-side permission checks are enforced.
-- [ ] Existing features continue to work.
+- [ ] Create department works.
+- [ ] View department works.
+- [ ] Edit department works.
+- [ ] Delete department works.
+- [ ] Input validation works.
+- [ ] Duplicate records are handled correctly.
+- [ ] Unauthorized actions are rejected.
+- [ ] Server-side permission checks work.
 
 ## Issue
 Closes #96
