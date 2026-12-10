@@ -3,21 +3,22 @@
 Closes #57
 
 ## Description
-Implement the main page sidebar and module tiles based on the user's assigned role and permissions.
+Implement role-based sidebar navigation and module tiles, with server-side permission enforcement.
 
-## Scope
-- Display sidebar navigation according to user role and rights.
-- Display module tiles only when the user has the required permission.
-- Enforce permissions on the server side.
+## Requirements
+- Display sidebar items based on user role and permissions.
+- Display module tiles based on assigned rights.
+- Enforce access permissions on the server side.
 - Prevent unauthorized access to restricted modules.
-- Follow the existing project structure, coding standards, and Supabase configuration.
+- Follow the existing project structure and coding standards.
+- Use the approved Supabase client and schema.
 
 ## Testing
 - [ ] Verify sidebar visibility by role.
-- [ ] Verify module tiles visibility by rights.
-- [ ] Verify unauthorized users cannot access restricted modules directly.
-- [ ] Verify authorized users can access permitted modules.
+- [ ] Verify module tiles based on user rights.
+- [ ] Verify server-side permission enforcement.
+- [ ] Test authorized and unauthorized access.
 - [ ] Run applicable tests and validation.
 
 ## Notes
-This document records the PR scope. Actual implementation and testing must be completed separately.
+Actual implementation and testing must be completed before merging.
